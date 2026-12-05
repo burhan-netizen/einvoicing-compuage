@@ -1,674 +1,555 @@
-import { parsePhoneNumberFromString } from 'libphonenumber-js/min';
-import { COUNTRIES } from './countries.js';
-import { SECTIONS, DECLARATION, MAX_FILE_MB, FILE_TYPES, isShown, isRequired, validate, summaryRows, groupItems, docSlots, docRows } from '../lib/schema.js';
+// CompuAge UAE e-Invoicing onboarding form (browser). Built into public/app.js by scripts/build.mjs.
+// Rules for required fields match lib/schema.js, which the server uses to check every submission.
+import { validate } from '../lib/schema.js';
 
-const STORE_KEY = 'compuage-supplier-v1';
-const POPULAR = ['AE', 'SA', 'OM', 'QA', 'KW', 'BH', 'IN'];
-const byCode = Object.fromEntries(COUNTRIES.map(c => [c.code, c]));
-const countryName = code => (byCode[code] ? byCode[code].name : code);
-const STEPS = [...SECTIONS.map(s => ({ id: s.id, title: s.title })), { id: 'review', title: 'Review and submit' }];
-const SHORT = { company: 'Company', ownership: 'Owners', accounts: 'Accounts', tax: 'VAT and Tax', einvoicing: 'e-Invoicing', documents: 'Documents', review: 'Review' };
+{
+const $=s=>document.querySelector(s), $$=(s,r=document)=>[...r.querySelectorAll(s)];
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const CDATA=[["Afghanistan","AF","93"],["Aland Islands","AX","358"],["Albania","AL","355"],["Algeria","DZ","213"],["American Samoa","AS","1"],["Andorra","AD","376"],["Angola","AO","244"],["Anguilla","AI","1"],["Antarctica","AQ","672"],["Antigua And Barbuda","AG","1"],["Argentina","AR","54"],["Armenia","AM","374"],["Aruba","AW","297"],["Australia","AU","61"],["Austria","AT","43"],["Azerbaijan","AZ","994"],["The Bahamas","BS","1"],["Bahrain","BH","973"],["Bangladesh","BD","880"],["Barbados","BB","1"],["Belarus","BY","375"],["Belgium","BE","32"],["Belize","BZ","501"],["Benin","BJ","229"],["Bermuda","BM","1"],["Bhutan","BT","975"],["Bolivia","BO","591"],["Bosnia and Herzegovina","BA","387"],["Botswana","BW","267"],["Bouvet Island","BV","0055"],["Brazil","BR","55"],["British Indian Ocean Territory","IO","246"],["Brunei","BN","673"],["Bulgaria","BG","359"],["Burkina Faso","BF","226"],["Burundi","BI","257"],["Cambodia","KH","855"],["Cameroon","CM","237"],["Canada","CA","1"],["Cape Verde","CV","238"],["Cayman Islands","KY","1"],["Central African Republic","CF","236"],["Chad","TD","235"],["Chile","CL","56"],["China","CN","86"],["Christmas Island","CX","61"],["Cocos (Keeling) Islands","CC","61"],["Colombia","CO","57"],["Comoros","KM","269"],["Congo","CG","242"],["Democratic Republic of the Congo","CD","243"],["Cook Islands","CK","682"],["Costa Rica","CR","506"],["Cote D'Ivoire (Ivory Coast)","CI","225"],["Croatia","HR","385"],["Cuba","CU","53"],["Cyprus","CY","357"],["Czech Republic","CZ","420"],["Denmark","DK","45"],["Djibouti","DJ","253"],["Dominica","DM","1"],["Dominican Republic","DO","1"],["East Timor","TL","670"],["Ecuador","EC","593"],["Egypt","EG","20"],["El Salvador","SV","503"],["Equatorial Guinea","GQ","240"],["Eritrea","ER","291"],["Estonia","EE","372"],["Ethiopia","ET","251"],["Falkland Islands","FK","500"],["Faroe Islands","FO","298"],["Fiji Islands","FJ","679"],["Finland","FI","358"],["France","FR","33"],["French Guiana","GF","594"],["French Polynesia","PF","689"],["French Southern Territories","TF","262"],["Gabon","GA","241"],["The Gambia","GM","220"],["Georgia","GE","995"],["Germany","DE","49"],["Ghana","GH","233"],["Gibraltar","GI","350"],["Greece","GR","30"],["Greenland","GL","299"],["Grenada","GD","1"],["Guadeloupe","GP","590"],["Guam","GU","1"],["Guatemala","GT","502"],["Guernsey and Alderney","GG","44"],["Guinea","GN","224"],["Guinea-Bissau","GW","245"],["Guyana","GY","592"],["Haiti","HT","509"],["Heard Island and McDonald Islands","HM","672"],["Honduras","HN","504"],["Hong Kong S.A.R.","HK","852"],["Hungary","HU","36"],["Iceland","IS","354"],["India","IN","91"],["Indonesia","ID","62"],["Iran","IR","98"],["Iraq","IQ","964"],["Ireland","IE","353"],["Israel","IL","972"],["Italy","IT","39"],["Jamaica","JM","1"],["Japan","JP","81"],["Jersey","JE","44"],["Jordan","JO","962"],["Kazakhstan","KZ","7"],["Kenya","KE","254"],["Kiribati","KI","686"],["North Korea","KP","850"],["South Korea","KR","82"],["Kuwait","KW","965"],["Kyrgyzstan","KG","996"],["Laos","LA","856"],["Latvia","LV","371"],["Lebanon","LB","961"],["Lesotho","LS","266"],["Liberia","LR","231"],["Libya","LY","218"],["Liechtenstein","LI","423"],["Lithuania","LT","370"],["Luxembourg","LU","352"],["Macau S.A.R.","MO","853"],["Macedonia","MK","389"],["Madagascar","MG","261"],["Malawi","MW","265"],["Malaysia","MY","60"],["Maldives","MV","960"],["Mali","ML","223"],["Malta","MT","356"],["Man (Isle of)","IM","44"],["Marshall Islands","MH","692"],["Martinique","MQ","596"],["Mauritania","MR","222"],["Mauritius","MU","230"],["Mayotte","YT","262"],["Mexico","MX","52"],["Micronesia","FM","691"],["Moldova","MD","373"],["Monaco","MC","377"],["Mongolia","MN","976"],["Montenegro","ME","382"],["Montserrat","MS","1"],["Morocco","MA","212"],["Mozambique","MZ","258"],["Myanmar","MM","95"],["Namibia","NA","264"],["Nauru","NR","674"],["Nepal","NP","977"],["Bonaire, Sint Eustatius and Saba","BQ","599"],["Netherlands","NL","31"],["New Caledonia","NC","687"],["New Zealand","NZ","64"],["Nicaragua","NI","505"],["Niger","NE","227"],["Nigeria","NG","234"],["Niue","NU","683"],["Norfolk Island","NF","672"],["Northern Mariana Islands","MP","1"],["Norway","NO","47"],["Oman","OM","968"],["Pakistan","PK","92"],["Palau","PW","680"],["Palestinian Territory Occupied","PS","970"],["Panama","PA","507"],["Papua new Guinea","PG","675"],["Paraguay","PY","595"],["Peru","PE","51"],["Philippines","PH","63"],["Pitcairn Island","PN","870"],["Poland","PL","48"],["Portugal","PT","351"],["Puerto Rico","PR","1"],["Qatar","QA","974"],["Reunion","RE","262"],["Romania","RO","40"],["Russia","RU","7"],["Rwanda","RW","250"],["Saint Helena","SH","290"],["Saint Kitts And Nevis","KN","1"],["Saint Lucia","LC","1"],["Saint Pierre and Miquelon","PM","508"],["Saint Vincent And The Grenadines","VC","1"],["Saint-Barthelemy","BL","590"],["Saint-Martin (French part)","MF","590"],["Samoa","WS","685"],["San Marino","SM","378"],["Sao Tome and Principe","ST","239"],["Saudi Arabia","SA","966"],["Senegal","SN","221"],["Serbia","RS","381"],["Seychelles","SC","248"],["Sierra Leone","SL","232"],["Singapore","SG","65"],["Slovakia","SK","421"],["Slovenia","SI","386"],["Solomon Islands","SB","677"],["Somalia","SO","252"],["South Africa","ZA","27"],["South Georgia","GS","500"],["South Sudan","SS","211"],["Spain","ES","34"],["Sri Lanka","LK","94"],["Sudan","SD","249"],["Suriname","SR","597"],["Svalbard And Jan Mayen Islands","SJ","47"],["Swaziland","SZ","268"],["Sweden","SE","46"],["Switzerland","CH","41"],["Syria","SY","963"],["Taiwan","TW","886"],["Tajikistan","TJ","992"],["Tanzania","TZ","255"],["Thailand","TH","66"],["Togo","TG","228"],["Tokelau","TK","690"],["Tonga","TO","676"],["Trinidad And Tobago","TT","1"],["Tunisia","TN","216"],["Turkey","TR","90"],["Turkmenistan","TM","993"],["Turks And Caicos Islands","TC","1"],["Tuvalu","TV","688"],["Uganda","UG","256"],["Ukraine","UA","380"],["United Arab Emirates","AE","971"],["United Kingdom","GB","44"],["United States","US","1"],["United States Minor Outlying Islands","UM","1"],["Uruguay","UY","598"],["Uzbekistan","UZ","998"],["Vanuatu","VU","678"],["Vatican City State (Holy See)","VA","379"],["Venezuela","VE","58"],["Vietnam","VN","84"],["Virgin Islands (British)","VG","1"],["Virgin Islands (US)","VI","1"],["Wallis And Futuna Islands","WF","681"],["Western Sahara","EH","212"],["Yemen","YE","967"],["Zambia","ZM","260"],["Zimbabwe","ZW","263"],["Kosovo","XK","383"],["Curaçao","CW","599"],["Sint Maarten (Dutch part)","SX","1721"]];
+const CMAP={};CDATA.forEach(([n,i,ph])=>CMAP[n]={iso:i,ph});
+const COUNTRIES=['United Arab Emirates',...CDATA.map(c=>c[0]).filter(n=>n!=='United Arab Emirates').sort()];
+const UAE_CITY={"Abu Dhabi":"Abu Dhabi","Al Ain":"Abu Dhabi","Al Dhafra (Ruwais, Madinat Zayed)":"Abu Dhabi","Dubai":"Dubai","Sharjah":"Sharjah","Khor Fakkan":"Sharjah","Kalba":"Sharjah","Ajman":"Ajman","Umm Al Quwain":"Umm Al Quwain","Ras Al Khaimah":"Ras Al Khaimah","Fujairah":"Fujairah","Dibba":"Fujairah"};
+const NOPOST=new Set(["United Arab Emirates","Qatar","Hong Kong","Bahamas The","Fiji Islands","Yemen","Syria","Bolivia"]);
+const PIN_C=new Set(["IN","US"]);
+const FZ={"Dubai":["Jebel Ali Free Zone (JAFZA)","Dubai Multi Commodities Centre (DMCC)","Dubai Airport Free Zone (DAFZA)","Dubai Silicon Oasis (DSO)","International Free Zone Authority (IFZA)","Dubai International Financial Centre (DIFC)","Dubai Internet City","Dubai Media City","Dubai Knowledge Park","Dubai Studio City","Dubai Production City","Dubai Science Park","Dubai Outsource City","Dubai Healthcare City","Dubai South","Dubai CommerCity","Dubai Design District (d3)","Dubai Maritime City","Dubai World Trade Centre Free Zone","Meydan Free Zone","Dubai Gold and Diamond Park","Dubai Auto Zone","International Humanitarian City","Expo City Dubai"],
+"Abu Dhabi":["Khalifa Economic Zones Abu Dhabi (KEZAD)","Abu Dhabi Global Market (ADGM)","Abu Dhabi Airports Free Zone (ADAFZ)","Masdar City Free Zone","twofour54"],
+"Sharjah":["Sharjah Airport International Free Zone (SAIF Zone)","Hamriyah Free Zone (HFZA)","Sharjah Media City (Shams)","Sharjah Publishing City (SPC)","Sharjah Research, Technology and Innovation Park (SRTIP)","Sharjah Healthcare City"],
+"Ajman":["Ajman Free Zone (AFZ)","Ajman Media City Free Zone","Ajman NuVentures Centre Free Zone"],
+"Umm Al Quwain":["Umm Al Quwain Free Trade Zone (UAQ FTZ)"],
+"Ras Al Khaimah":["Ras Al Khaimah Economic Zone (RAKEZ)","RAK Maritime City Free Zone","RAK International Corporate Centre (RAK ICC)","RAK Digital Assets Oasis (RAK DAO)"],
+"Fujairah":["Fujairah Free Zone (FFZ)","Creative City Fujairah","Fujairah Oil Industry Zone (FOIZ)"]};
+const ENTITY=["Sole Establishment","Limited Liability Company (LLC)","Free Zone Establishment (FZE)","Free Zone Company (FZCO / FZ-LLC)","Branch of a Foreign Company","Branch of a UAE Company","Private Joint Stock Company (PJSC)","Public Joint Stock Company","Civil Company / Partnership","Government Entity","Foreign company (outside UAE)"];
+const FZ_ENTITY=new Set(["Free Zone Establishment (FZE)","Free Zone Company (FZCO / FZ-LLC)"]);
+const NAT=["Emirati","Indian","Pakistani","Bangladeshi","Sri Lankan","Nepalese","Filipino","Egyptian","Jordanian","Lebanese","Syrian","Iranian","Iraqi","Yemeni","Saudi","Omani","Qatari","Kuwaiti","Bahraini","Turkish","Chinese","British","American","Canadian","German","French","Italian","Spanish","Dutch","Russian","Ukrainian","Australian","South African","Nigerian","Kenyan","Ethiopian","Sudanese","Moroccan","Afghan","Kazakh","Uzbek","Singaporean","Malaysian","Indonesian","Japanese","Korean"];
+const OTHER='__other';
 
-const $ = (sel, root = document) => root.querySelector(sel);
-const h = (tag, attrs = {}, ...kids) => {
-  const el = document.createElement(tag);
-  for (const [k, v] of Object.entries(attrs)) {
-    if (v == null || v === false) continue;
-    if (k === 'class') el.className = v;
-    else if (k === 'html') el.innerHTML = v;
-    else if (k.startsWith('on')) el.addEventListener(k.slice(2), v);
-    else el.setAttribute(k, v === true ? '' : v);
-  }
-  for (const kid of kids.flat()) if (kid != null && kid !== false) el.append(kid.nodeType ? kid : document.createTextNode(kid));
-  return el;
+// static selects
+const opts=(ph,list)=>`<option value="">${ph}</option>`+list.map(x=>`<option>${esc(x)}</option>`).join('')+`<option value="${OTHER}">Other (type it)</option>`;
+$('#entity').innerHTML=opts('Select entity type',ENTITY);
+const cOpts=opts('Select country',COUNTRIES);
+$('#country').innerHTML=cOpts;$('#fz_country').innerHTML=cOpts;$('#country').value='United Arab Emirates';$('#fz_country').value='United Arab Emirates';
+document.body.insertAdjacentHTML('beforeend',`<datalist id="nat">${NAT.map(n=>`<option value="${n}">`).join('')}</datalist>`);
+const GEO={},PINS={};
+const getJSON=async u=>{try{const r=await fetch(u);if(!r.ok)throw 0;return await r.json();}catch(_){return null;}};
+const loadGeo=async name=>{const c=CMAP[name];if(!c)return null;if(!(c.iso in GEO))GEO[c.iso]=await getJSON(`/data/geo/${c.iso}.json`);return GEO[c.iso];};
+const loadPins=async(cc,st)=>{const k=cc+'/'+st;if(!(k in PINS))PINS[k]=await getJSON(`/data/pin/${k}.json`);return PINS[k];};
+const setSel=(id,html,prev)=>{const x=$('#'+id);x.hidden=false;x.innerHTML=html;x.value='';if(prev&&[...x.options].some(o=>o.value===prev))x.value=prev;};
+const typeOnly=id=>{const x=$('#'+id);x.innerHTML=`<option value="${OTHER}" selected>Other</option>`;x.value=OTHER;x.hidden=true;};
+const ctry=()=>$('#country').value;
+const isUAE=()=>ctry()==='United Arab Emirates';
+const allCities=g=>[...new Set(g.s.flatMap(x=>x[2]))].sort();
+const stateRec=()=>{const g=GEO[(CMAP[ctry()]||{}).iso],v=$('#state').value;return g&&!$('#state').hidden&&g.s.find(x=>x[0]===v)||null;};
+const fillState=async keep=>{
+ const prev=keep?$('#state').value:'',q=$('#qState'),iso=(CMAP[ctry()]||{}).iso;
+ q.dataset.req='pick';
+ if(isUAE()||!ctry()){q.hidden=true;typeOnly('state');return;}
+ q.hidden=false;
+ if(ctry()===OTHER){typeOnly('state');return;}
+ const g=await loadGeo(ctry());
+ if(g&&g.s.length)setSel('state',opts('Select state / province',g.s.map(x=>x[0])),prev);else{q.hidden=true;typeOnly('state');}
 };
-const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-const flagImg = code => h('img', { class: 'flag', src: `https://flagcdn.com/w40/${code.toLowerCase()}.png`, alt: '', width: 22, height: 16, loading: 'lazy',
-  style: 'width:22px;height:16px;object-fit:cover;border-radius:3px;box-shadow:0 0 0 1px rgba(0,0,0,.08)',
-  onerror: e => e.target.replaceWith(h('span', { class: 'flag' }, String.fromCodePoint(...[...code.toUpperCase()].map(ch => 127397 + ch.charCodeAt(0))))) });
-const PREVIEW = typeof window !== 'undefined' && window.__PREVIEW__ === true;
+const fillCity=async keep=>{
+ const prev=keep?$('#city').value:'';
+ if(isUAE()){setSel('city',opts('Select city',Object.keys(UAE_CITY)),prev);return;}
+ if(ctry()===OTHER||!ctry()){typeOnly('city');return;}
+ const g=await loadGeo(ctry());if(!g){typeOnly('city');return;}
+ const st=stateRec(),list=st?st[2]:allCities(g);
+ if(list.length)setSel('city',opts(st?'Select city in '+esc(st[0]):'Select city',list),prev);else typeOnly('city');
+};
+const fillPostal=async keep=>{
+ const prev=keep?$('#postal').value:'',q=$('#qPostal'),iso=(CMAP[ctry()]||{}).iso;
+ if(NOPOST.has(ctry())||!ctry()){q.hidden=true;return;}
+ q.hidden=false;q.dataset.req='pick';
+ const st=stateRec();
+ if(!PIN_C.has(iso)||!st){typeOnly('postal');return;}
+ const rows=await loadPins(iso,st[1]);if(!rows){typeOnly('postal');return;}
+ const city=($('#city').value===OTHER?$('#city_other').value:$('#city').value).trim().toLowerCase();
+ let hit=rows;
+ if(city){const m=iso==='IN'?rows.filter(r=>r[1].toLowerCase().split(', ').some(d=>d.startsWith(city))||r[2].toLowerCase().split(', ').some(o=>o.startsWith(city))):rows.filter(r=>r[1].toLowerCase()===city);if(m.length)hit=m;}
+ const lab=r=>iso==='IN'?(r[2].length>70?r[2].slice(0,70)+'…':r[2]):r[1];
+ const x=$('#postal');x.hidden=false;
+ x.innerHTML=`<option value="">${hit===rows?'Select postal code':'Select postal code ('+hit.length+' in '+esc(city.replace(/\b\w/g,c=>c.toUpperCase()))+')'}</option>`+hit.map(r=>`<option value="${r[0]}">${r[0]} · ${esc(lab(r))}</option>`).join('')+`<option value="${OTHER}">Other (type it)</option>`;
+ x.value='';if(prev&&[...x.options].some(o=>o.value===prev))x.value=prev;
+};
+const fillFzCity=async keep=>{
+ const prev=keep?$('#fz_city').value:'',c=$('#fz_country').value;
+ if(c==='United Arab Emirates'){setSel('fz_city',opts('Select city',Object.keys(UAE_CITY)),prev);return;}
+ if(c===OTHER||!c){typeOnly('fz_city');return;}
+ const g=await loadGeo(c);const list=g?allCities(g):[];
+ if(list.length)setSel('fz_city',opts('Select city',list),prev);else typeOnly('fz_city');
+};
+const fillZones=keep=>{
+ const sel=$('#fz_zone'),prev=keep?sel.value:'';
+ const uae=$('#fz_country').value==='United Arab Emirates', em=UAE_CITY[$('#fz_city').value];
+ if(uae){
+  const groups=em?{[em]:FZ[em]}:FZ;
+  sel.hidden=false;
+  sel.innerHTML=`<option value="">${em?'Select free zone in '+esc(em):'Select free zone'}</option>`+Object.entries(groups).map(([g,l])=>`<optgroup label="${esc(g)}">${l.map(z=>`<option>${esc(z)}</option>`).join('')}</optgroup>`).join('')+`<option value="${OTHER}">Other (type it)</option>`;
+  sel.value='';if(prev&&[...sel.options].some(o=>o.value===prev))sel.value=prev;
+ }else typeOnly('fz_zone');
+};
+let ccTouched=new Set();
+const setCC=()=>{const d=(CMAP[ctry()]||{}).ph;const v=d?'+'+d:'+';$$('input.cc').forEach(x=>{if(!ccTouched.has(x.name))x.value=v;});};
+const syncOther=()=>$$('select').forEach(x=>{const o=x.parentElement.querySelector(`#${CSS.escape(x.id)}_other`)||$('#'+CSS.escape(x.id)+'_other');if(o)o.hidden=!(x.hidden||x.value===OTHER);});
 
-// ---------- state ----------
-let state = { values: { mobile: { iso: 'AE', dial: '971', number: '' }, landline: { iso: 'AE', dial: '971', number: '' }, docs: {} }, step: 0, reached: 0 };
-const files = {};
-try {
-  const saved = JSON.parse(localStorage.getItem(STORE_KEY) || 'null');
-  if (saved && saved.values) state = { ...state, ...saved, values: { ...state.values, ...saved.values } };
-} catch { /* storage unavailable */ }
-// Uploaded files cannot be restored after a reload, so forget them; submit() sends people back to any missing ones.
-for (const s of SECTIONS) for (const f of s.fields) {
-  if (f.type === 'file') delete state.values[f.name];
-  if (f.type === 'group' && Array.isArray(state.values[f.name])) state.values[f.name].forEach(it => f.fields.forEach(sf => { if (sf.type === 'file') it[sf.name] = null; }));
-}
-if (!state.values.docs || typeof state.values.docs !== 'object') state.values.docs = {};
-Object.values(state.values.docs).forEach(d => { if (d) d.files = []; });
-// Invitation emails link to the form with ?r=<id>, so the sheet can mark that recipient as submitted.
-const INVITE = (() => { try { return (new URLSearchParams(location.search).get('r') || '').replace(/[^A-Za-z0-9-]/g, '').slice(0, 40); } catch { return ''; } })();
-const save = () => { try { localStorage.setItem(STORE_KEY, JSON.stringify(state)); } catch { /* ignore */ } };
+// searchable dropdowns
+const nrm=t=>t.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'');
+let openCb=null;
+const syncCb=x=>{const w=x._cb;if(!w)return;w.hidden=x.hidden;const o=x.options[x.selectedIndex];const v=w.querySelector('.cb-v');v.textContent=o?o.text:'Select';v.classList.toggle('ph',!o||o.value==='');};
+const enhance=x=>{if(x._cb)return;
+ const w=document.createElement('div');w.className='cb';
+ w.innerHTML=`<button type="button" class="cb-btn" aria-haspopup="listbox" aria-expanded="false"><span class="cb-v"></span><span class="cb-ch" aria-hidden="true"></span></button><div class="cb-pop" hidden><input class="cb-q" type="search" placeholder="Type to search…" aria-label="Search options" autocomplete="off"><ul class="cb-list" role="listbox"></ul></div>`;
+ x.after(w);x.classList.add('cb-src');x._cb=w;w._sel=x;
+ if(x.id){const btn=w.querySelector('.cb-btn');btn.id=x.id+'__cb';const lab=document.querySelector(`label[for="${x.id}"]`);if(lab)lab.htmlFor=btn.id;}
+};
+const refreshCbs=()=>$$('select').forEach(x=>{enhance(x);syncCb(x);});
+const setAct=(w,li)=>{w.querySelectorAll('.cb-o.act').forEach(y=>y.classList.remove('act'));if(li){li.classList.add('act');li.scrollIntoView({block:'nearest'});}};
+const renderList=(w,q)=>{const x=w._sel,ul=w.querySelector('.cb-list'),nq=nrm(q.trim());let h='',oth='',grp=null;const m=[];
+ const li=o=>`<li role="option" class="cb-o${o.value===OTHER?' cb-other':''}${o.selected?' sel':''}" data-v="${esc(o.value)}" aria-selected="${o.selected}">${esc(o.text)}</li>`;
+ [...x.options].forEach((o,i)=>{if(o.value==='')return;if(o.value===OTHER){oth=li(o);return;}
+  if(!nq){m.push([0,i,o]);return;}const t=nrm(o.text);const k=t.indexOf(nq);if(k<0)return;
+  m.push([t===nq?0:k===0?1:/[\s(,·\-/]/.test(t[k-1])?2:3,i,o]);});
+ if(nq)m.sort((a,b)=>a[0]-b[0]||a[1]-b[1]);
+ const shown=m.slice(0,250);
+ shown.forEach(([,,o])=>{const g=!nq&&o.parentElement.tagName==='OPTGROUP'?o.parentElement.label:null;if(g&&g!==grp){h+=`<li class="cb-g" role="presentation">${esc(g)}</li>`;grp=g;}h+=li(o);});
+ if(m.length>shown.length)h+=`<li class="cb-more" role="presentation">${m.length-shown.length} more. Keep typing to narrow down.</li>`;
+ if(!m.length)h+=`<li class="cb-more" role="presentation">No match${oth?'. Choose Other to type it.':'.'}</li>`;
+ ul.innerHTML=h+oth;setAct(w,nq?ul.querySelector('.cb-o'):(ul.querySelector('.cb-o.sel')||ul.querySelector('.cb-o')));};
+const openC=w=>{if(openCb&&openCb!==w)closeC(openCb);openCb=w;w._sel.dispatchEvent(new Event('cb-open',{bubbles:true}));w.querySelector('.cb-pop').hidden=false;w.querySelector('.cb-btn').setAttribute('aria-expanded','true');const q=w.querySelector('.cb-q');q.value='';renderList(w,'');q.focus({preventScroll:true});};
+const closeC=(w,focus)=>{w.querySelector('.cb-pop').hidden=true;w.querySelector('.cb-btn').setAttribute('aria-expanded','false');if(openCb===w)openCb=null;if(focus)w.querySelector('.cb-btn').focus({preventScroll:true});};
+const pickC=(w,v)=>{const x=w._sel;x.value=v;syncCb(x);closeC(w,true);x.dispatchEvent(new Event('change',{bubbles:true}));const o=x.parentElement.querySelector('input.other:not([hidden])')||$('#'+CSS.escape(x.id)+'_other');if(v===OTHER&&o)setTimeout(()=>{if(!o.hidden)o.focus();},0);};
+document.addEventListener('click',e=>{const b=e.target.closest('.cb-btn');if(b){const w=b.parentElement;w.querySelector('.cb-pop').hidden?openC(w):closeC(w);return;}
+ const li=e.target.closest('.cb-o');if(li){pickC(li.closest('.cb'),li.dataset.v);return;}
+ if(openCb&&!e.target.closest('.cb'))closeC(openCb);});
+document.addEventListener('input',e=>{if(e.target.matches('.cb-q'))renderList(e.target.closest('.cb'),e.target.value);});
+document.addEventListener('keydown',e=>{const w=e.target.closest&&e.target.closest('.cb');if(!w)return;
+ if(e.target.matches('.cb-btn')&&['ArrowDown','Enter',' '].includes(e.key)){e.preventDefault();openC(w);return;}
+ if(!e.target.matches('.cb-q'))return;
+ const items=[...w.querySelectorAll('.cb-o')],a=w.querySelector('.cb-o.act'),i=items.indexOf(a);
+ if(e.key==='ArrowDown'){e.preventDefault();setAct(w,items[Math.min(i+1,items.length-1)]);}
+ else if(e.key==='ArrowUp'){e.preventDefault();setAct(w,items[Math.max(i-1,0)]);}
+ else if(e.key==='Enter'){e.preventDefault();if(a)pickC(w,a.dataset.v);}
+ else if(e.key==='Escape'){e.preventDefault();closeC(w,true);}
+ else if(e.key==='Tab')closeC(w);});
+document.addEventListener('cb-open',e=>{if(e.target.matches('[data-copy]'))fillCopy(e.target);});
 
-let errors = {};
-let visibleBefore = new Set();
-
-// ---------- country picker ----------
-function countryPicker({ value, onChange, dial = false, label = 'Select a country' }) {
-  const wrap = h('div', { class: 'combo' });
-  const btn = h('button', { type: 'button', class: 'combo-btn', 'aria-haspopup': 'listbox', 'aria-expanded': 'false' });
-  const search = h('input', { type: 'text', placeholder: 'Search countries', 'aria-label': 'Search countries', autocomplete: 'off', spellcheck: 'false' });
-  const list = h('ul', { class: 'combo-list', role: 'listbox' });
-  const pop = h('div', { class: 'combo-pop' },
-    h('div', { class: 'combo-search', html: '<svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>' }, search),
-    list);
-  wrap.append(btn, pop);
-  let current = value, active = -1, items = [];
-
-  const paint = () => {
-    btn.replaceChildren();
-    const c = byCode[current];
-    if (c) { btn.append(flagImg(c.code), h('span', {}, dial ? `+${c.dial}` : c.name)); }
-    else btn.append(h('span', { class: 'ph' }, label));
-  };
-  const renderList = () => {
-    const q = search.value.trim().toLowerCase().replace(/^\+/, '');
-    list.replaceChildren(); items = [];
-    const match = c => !q || c.name.toLowerCase().includes(q) || c.code.toLowerCase() === q || (dial && c.dial.startsWith(q));
-    const add = c => {
-      const li = h('li', { role: 'option', 'aria-selected': String(c.code === current), 'data-code': c.code,
-        onmousedown: e => e.preventDefault(), onclick: () => choose(c.code) },
-        flagImg(c.code), h('span', {}, c.name), h('span', { class: 'dial' }, `+${c.dial}`));
-      list.append(li); items.push(li);
-    };
-    if (!q) { POPULAR.forEach(code => byCode[code] && add(byCode[code])); list.append(h('li', { class: 'sep', 'aria-hidden': 'true' })); }
-    const rest = COUNTRIES.filter(c => match(c) && (q || !POPULAR.includes(c.code)));
-    rest.sort((a, b) => q ? (b.name.toLowerCase().startsWith(q) - a.name.toLowerCase().startsWith(q)) : 0).forEach(add);
-    if (!items.length) list.append(h('li', { class: 'empty' }, 'No matching country'));
-    setActive(q ? 0 : Math.max(0, items.findIndex(li => li.dataset.code === current)));
-  };
-  const setActive = i => {
-    items.forEach(li => li.classList.remove('active'));
-    active = Math.max(0, Math.min(i, items.length - 1));
-    if (items[active]) { items[active].classList.add('active'); items[active].scrollIntoView({ block: 'nearest' }); }
-  };
-  const open = () => {
-    document.querySelectorAll('.combo.open').forEach(o => o !== wrap && o.dispatchEvent(new Event('close')));
-    wrap.classList.add('open'); btn.setAttribute('aria-expanded', 'true');
-    search.value = ''; renderList();
-    if (window.matchMedia('(pointer: fine)').matches) search.focus(); else setTimeout(() => search.focus(), 50);
-  };
-  const close = () => { wrap.classList.remove('open'); btn.setAttribute('aria-expanded', 'false'); };
-  const choose = code => { current = code; paint(); close(); btn.focus(); onChange(code); };
-
-  wrap.addEventListener('close', close);
-  btn.addEventListener('click', () => (wrap.classList.contains('open') ? close() : open()));
-  btn.addEventListener('keydown', e => { if (['ArrowDown', 'Enter', ' '].includes(e.key) && !wrap.classList.contains('open')) { e.preventDefault(); open(); } });
-  search.addEventListener('input', renderList);
-  search.addEventListener('keydown', e => {
-    if (e.key === 'ArrowDown') { e.preventDefault(); setActive(active + 1); }
-    else if (e.key === 'ArrowUp') { e.preventDefault(); setActive(active - 1); }
-    else if (e.key === 'Enter') { e.preventDefault(); if (items[active]) choose(items[active].dataset.code); }
-    else if (e.key === 'Escape') { close(); btn.focus(); }
-    else if (e.key === 'Tab') close();
-  });
-  document.addEventListener('mousedown', e => { if (!wrap.contains(e.target)) close(); });
-  paint();
-  return wrap;
-}
-
-// ---------- field rendering ----------
-function clearError(key) {
-  if (!errors[key]) return;
-  delete errors[key];
-  const el = document.querySelector(`[data-field="${key}"]`);
-  el && el.classList.remove('invalid');
-}
-function setValue(name, v, rerender = false) {
-  state.values[name] = v;
-  clearError(name);
-  save();
-  if (rerender) renderPanel(false);
-}
-const newPhone = () => ({ iso: 'AE', dial: '971', number: '' });
-const newItem = g => Object.fromEntries(g.fields.map(sf => [sf.name, sf.type === 'phone' ? newPhone() : '']));
-
-// A binding tells a field where its value lives: top level, or inside one person of a group.
-const topBinding = f => ({ key: f.name, get: () => state.values[f.name], set: (v, r) => setValue(f.name, v, r) });
-const itemBinding = (g, i, sf) => {
-  const key = `${g.name}.${i}.${sf.name}`;
-  return { key, item: () => state.values[g.name][i], get: () => state.values[g.name][i][sf.name], set: (v, r) => { state.values[g.name][i][sf.name] = v; clearError(key); save(); if (r) renderPanel(false); } };
+// conditionals
+const radio=n=>($(`input[name="${n}"]:checked`)||{}).value||'';
+const update=()=>{
+ $('#fzBlock').hidden=radio('ftz')!=='Yes';
+ $('#qTrn').hidden=radio('vat_reg')!=='Yes';
+ $('#grpWrap').hidden=radio('vat_group')!=='Yes';
+ const a=radio('asp');$('#qAsp').hidden=!(a==='Yes'||a==='In progress');$('#qAsp').dataset.req='text';
+ $('#qPeppol').hidden=radio('peppol')!=='Yes';
+ syncOther();refreshCbs();placeTel();
+ $$('.bad[data-req]').forEach(b=>checkBox(b));
 };
 
-function fieldEl(f, b = topBinding(f)) {
-  const v = state.values;
-  const val = b.get();
-  const key = b.key;
-  const req = isRequired(f, v);
-  const wrap = h('div', { class: `field${f.half ? ' half' : ''}`, 'data-field': key });
-  const id = `f_${key.replace(/\./g, '_')}`;
-  if (f.type === 'checkbox') {
-    const cb = h('input', { type: 'checkbox', id, checked: !!val });
-    cb.addEventListener('change', () => b.set(cb.checked, true));
-    wrap.classList.add('check');
-    wrap.append(h('label', { class: 'checkline', for: id }, cb, h('span', {}, f.label)));
-    return wrap;
+// person entries
+const PERSON=[["name","Share Holder / Partner's Name",'text','p'],["share",'% of Share','pct','p'],["pos",'Position in the Company','text','p'],["nat",'Nationality','nat','p'],["dob",'Date of Birth','date','p'],["nonres",'Not a UAE resident (no Emirates ID or UAE visa)','nonres','i'],["eid",'EID No.','text','i'],["eidx",'EID Expiry Date','date','i'],["pp",'Passport No','text','i'],["ppx",'Passport Expiry Date','date','i'],["mob",'Direct Mobile No','tel','c'],["mail",'Direct Email ID','email','c']];
+const TBL={
+ own:{p:'Owner / Partner',cols:PERSON,req:1},
+ ubo:{p:'Beneficial Owner',cols:PERSON,copy:1},
+ sig:{p:'Authorised Signatory',copy:1,req:1,cols:[["name",'Full Name','text','p'],["desig",'Designation','text','p'],["nat",'Nationality','nat','p'],["nonres",'Not a UAE resident (no Emirates ID or UAE visa)','nonres','i'],["eid",'EID No.','text','i'],["eidx",'EID Expiry Date','date','i'],["pp",'Passport No','text','i'],["ppx",'Passport Expiry Date','date','i'],["mob",'Direct Contact Number','tel','c'],["mail",'Direct Email Address','email','c']]},
+ apr:{p:'Accounts Contact',req:1,cols:[["name",'Full Name','text','p'],["desig",'Designation','text','p'],["resp",'Responsibility','resp','p'],["nat",'Nationality','nat','p'],["mob",'Contact Number','tel','c'],["mail",'Email Address','email','c']]}};
+const GRP={p:'Personal details',i:'ID documents',c:'Contact'}, GRP_APR={p:'Details',c:'Contact'};
+const cell=(k,i,[key,l,t])=>{
+ const req=TBL[k].req&&t!=='nonres';
+ const nm=`${k}_${i}_${key}`,a=`name="${nm}" id="${nm}" data-key="${key}"`;
+ if(t==='nonres')return `<label class="nonres"><input type="checkbox" ${a}> ${esc(l)}</label>`;
+ let f;
+ if(t==='pct')f=`<input type="number" min="0" max="100" step="0.01" inputmode="decimal" placeholder="0 to 100" ${a}>`;
+ else if(t==='date')f=`<input type="date" ${a}>`;
+ else if(t==='tel')f=`<div class="ph"><input class="cc" name="${nm}_cc" aria-label="Country code" value="${esc(($('input[name=mobile_cc]')||{}).value||'+971')}"><input type="tel" data-tel="mob" inputmode="numeric" placeholder="50 123 4567" ${a}></div>`;
+ else if(key==='eid')f=`<input inputmode="numeric" maxlength="18" placeholder="784-0000-0000000-0" ${a}>`;
+ else if(t==='email')f=`<input type="email" placeholder="name@company.com" ${a}>`;
+ else if(t==='nat')f=`<input list="nat" placeholder="Start typing" ${a}>`;
+ else if(t==='resp')f=`<select ${a}><option value="">Select</option><option>Payable</option><option>Receivable</option><option>Both</option><option value="${OTHER}">Other (type it)</option></select><input id="${nm}_other" name="${nm}_other" class="other" placeholder="Type responsibility" hidden>`;
+ else f=`<input ${a}>`;
+ const kind=key==='eid'?'eid':t==='email'?'email':t==='tel'?'tel':t==='pct'?'pct':t==='resp'?'resp':'text';
+ const ereq=req?kind:(key==='name'?'ubo-name':kind==='text'||kind==='resp'?'':kind+'-opt');
+ return `<div class="f${key==='eid'||key==='eidx'?' uae':''}"${ereq?` data-ereq="${ereq}"`:''}><label for="${nm}">${esc(l)}${req||(k==='ubo'&&key==='name')?' <span class="req">*</span>':''}</label>${f}<div class="err">${t==='email'?'Enter a valid email.':'Required.'}</div></div>`;
+};
+const counters={own:0,ubo:0,sig:0,apr:0};
+const ent=(k,i,canRemove)=>{
+ const T=TBL[k],names=k==='apr'?GRP_APR:GRP;
+ const copy=T.copy?`<div class="copyrow"><label for="${k}_${i}_copy">Same person as an owner?</label><select id="${k}_${i}_copy" data-copy><option value="">Select…</option><option value="__new">No, other person (blank fields)</option></select></div>`:'';
+ const groups=Object.keys(names).map(g=>`<div class="grp"><div class="grp-t">${names[g]}</div><div class="grp-f">${T.cols.filter(c=>c[3]===g).map(c=>cell(k,i,c)).join('')}</div></div>`).join('');
+ return `<div class="ent${canRemove?' new':''}" data-i="${i}"><div class="ent-h"><button type="button" class="ent-tg" aria-expanded="true"><i></i><span>${T.p}</span><span class="ent-s"></span><span class="ent-c" aria-hidden="true"></span></button>${canRemove?`<button type="button" class="rmv" data-rm aria-label="Remove ${T.p}">&times; Remove</button>`:''}</div><div class="ent-b">${copy}${groups}</div></div>`;
+};
+const summary=en=>{const g=en.querySelector('.grp');return $$('input:not([type=checkbox]),select',g).map(x=>{const v=x.value.trim();return v&&(x.type==='number'?v+'%':v)}).filter(Boolean).slice(0,3).join('  ·  ');};
+const setOpen=(en,open)=>{en.classList.toggle('shut',!open);en.querySelector('.ent-tg').setAttribute('aria-expanded',open);const s=summary(en);en.querySelector('.ent-s').textContent=open?'':(s||'Not filled yet');en.classList.toggle('filled',!!en.querySelector('[data-key=name]').value.trim());};
+const renum=box=>[...box.children].forEach((r,j)=>r.querySelector('.ent-tg i').textContent=j+1);
+const addEnt=(k,canRemove,collapseOthers)=>{const box=$(`.ents[data-k="${k}"]`);if(collapseOthers)[...box.children].forEach(en=>setOpen(en,false));box.insertAdjacentHTML('beforeend',ent(k,counters[k]++,canRemove));renum(box);refreshCbs();return box.lastElementChild;};
+const fillCopy=sel=>{const keep=sel.value,owners=[...$('.ents[data-k=own]').children];sel.innerHTML='<option value="">Select…</option>'+owners.map((o,j)=>{const n=o.querySelector('[data-key=name]').value.trim();return `<option value="${o.dataset.i}">Yes, same as Owner ${j+1}${n?': '+esc(n):''}</option>`}).join('')+'<option value="__new">No, other person (blank fields)</option>';if([...sel.options].some(o=>o.value===keep))sel.value=keep;};
+const doCopy=sel=>{const dst=sel.closest('.ent');
+ if(sel.value==='__new'){const dcc=($('input[name=mobile_cc]')||{}).value||'+971';$$('[data-key]',dst).forEach(x=>{if(x.type==='checkbox')x.checked=false;else x.value='';const cc=x.type!=='checkbox'&&x.parentElement.querySelector('.cc');if(cc)cc.value=dcc;const f=x.closest('.f');if(f)f.classList.remove('bad');});dst.classList.remove('nr');const first=dst.querySelector('[data-key=name]');if(first)first.focus();save();return;}
+ const src=$(`.ents[data-k=own] .ent[data-i="${sel.value}"]`);if(!src)return;
+ $$('[data-key]',dst).forEach(x=>{const key=x.dataset.key==='desig'?'pos':x.dataset.key;const s=src.querySelector(`[data-key="${key}"]`);if(s&&x.type==='checkbox'){x.checked=s.checked;x.closest('.ent').classList.toggle('nr',s.checked);}else if(s&&s.value){x.value=s.value;x.closest('.f').classList.remove('bad');}
+  const cc=x.type!=='checkbox'&&x.parentElement.querySelector('.cc'),scc=s&&s.parentElement.querySelector('.cc');if(cc&&scc)cc.value=scc.value;});
+ syncCb(sel);save();};
+
+// documents
+const FILES={}, MAXB=10*1024*1024, ACC='.pdf,.jpg,.jpeg,.png';
+const upBox=(id,label,sub,opt)=>{const f=FILES[id]||[];const na=opt&&opt.na,optional=opt&&opt.optional;
+ return `<div class="up${na&&naState[id]?' off':''}${optional?' optional':''}" data-up="${id}"${optional?' data-optional="1"':''}><div class="up-l"><b>${label} <span class="req">*</span></b>${sub?`<small>${sub}</small>`:''}</div><div>
+ <label class="drop"><input type="file" accept="${ACC}" multiple data-file="${id}" aria-label="${esc(label.replace(/<[^>]+>/g,''))}"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="var(--or)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V4M7 9l5-5 5 5"/><path d="M4 16v3a1 1 0 001 1h14a1 1 0 001-1v-3"/></svg><span><b>Choose files</b> or drag them here<small class="drop-h">You can add multiple files · PDF, JPEG or PNG · up to 10 MB each</small></span></label>
+ <div class="files">${f.map((x,j)=>`<span class="chip ok"><em>${esc(x.name)}</em><i>${x.size<1048576?Math.max(1,Math.round(x.size/1024))+' KB':(x.size/1048576).toFixed(1)+' MB'}</i><button type="button" data-unfile="${id}" data-j="${j}" aria-label="Remove ${esc(x.name)}">&times;</button></span>`).join('')}</div>
+ ${na?`<label class="na"><input type="checkbox" data-na="${id}"${naState[id]?' checked':''}> ${na}</label>`:''}
+ <div class="err">Please upload this document${na?' or mark it not applicable':''}.</div></div></div>`;};
+const naState={};
+const ownersSeen=[];
+const personKey=en=>{const n=(en.querySelector('[data-key=name]').value||'').trim().toLowerCase().replace(/\s+/g,' ');const pp=(en.querySelector('[data-key=pp]')||{}).value;return {n,pp:(pp||'').trim().toLowerCase()};};
+const renderDocs=()=>{
+ const uae=$('#country').value==='United Arab Emirates';
+ let co=upBox('co_tl','Trade license copy','All pages, including the partners page.');
+ if(radio('vat_reg')==='Yes')co+=upBox('co_vat','VAT Registration Certificate','');
+ co+=upBox('co_ct','Corporate Tax Certificate','',{na:'Not applicable / not registered yet'});
+ co+=upBox('co_ejari','Ejari / tenancy contract copy',uae?'':'Usually only for UAE entities.',{na:'Not applicable (no UAE office)'});
+ $('#docsCo').innerHTML=co;
+ const seen=[];let html='';
+ const sets=[['own','Owner / Partner'],['sig','Authorised Signatory'],['ubo','Beneficial Owner']];
+ sets.forEach(([k,lab])=>{[...$(`.ents[data-k="${k}"]`).children].forEach((en,j)=>{
+  const i=en.dataset.i,nm=(en.querySelector('[data-key=name]').value||'').trim(),who=`${lab} ${j+1}`,pk=personKey(en);
+  const optional=k==='ubo';if(optional&&!nm)return;
+  const dup=pk.n&&seen.find(s=>(s.pp&&s.pp===pk.pp)||s.n===pk.n);
+  html+=`<div class="ph-h"><i>${esc(who)}</i>${esc(nm||'Name not entered')}${en.querySelector('[data-key=nonres]').checked?'<span>· Not a UAE resident</span>':''}</div>`;
+  if(dup){html+=`<div class="same">Same person as ${esc(dup.who)}. Documents already requested above.</div>`;return;}
+  seen.push({...pk,who});
+  const who2=esc(nm||who);
+  const oo=optional?{optional:1}:null,os=optional?'Optional. ':'';
+  html+=upBox(`${k}_${i}_pp`,`${who2}: Passport copy`,os+'Photo page, clearly readable.',oo);
+  if(!en.querySelector('[data-key=nonres]').checked){
+   html+=upBox(`${k}_${i}_visa`,`${who2}: UAE VISA copy`,os,oo);
+   html+=upBox(`${k}_${i}_eid`,`${who2}: Emirates ID copy`,os+'Both sides.',oo);
   }
-  const labelEl = h('label', { class: 'label', for: id }, f.label, req ? h('span', { class: 'req', 'aria-hidden': 'true' }, '*') : (f.type !== 'file' && !f.hint ? h('span', { class: 'opt' }, 'Optional') : null));
-  if (f.hint && !req && f.type !== 'file') labelEl.append(h('span', { class: 'opt' }, f.hint));
-  wrap.append(labelEl);
-  const common = { id, name: key, 'aria-describedby': `${id}_err`, 'aria-required': req ? 'true' : null };
-
-  switch (f.type) {
-    case 'text': case 'email': case 'percent': {
-      const input = h('input', { ...common, class: 'input', type: f.type === 'email' ? 'email' : 'text', value: val || '', placeholder: f.placeholder || (f.type === 'percent' ? 'e.g. 50' : null),
-        autocomplete: f.autocomplete || 'off', inputmode: f.type === 'email' ? 'email' : f.type === 'percent' ? 'decimal' : f.inputmode, maxlength: f.maxlength });
-      input.addEventListener('input', () => {
-        if (f.inputmode === 'numeric') input.value = input.value.replace(/\D/g, '');
-        if (f.type === 'percent') input.value = input.value.replace(/[^\d.]/g, '').replace(/(\..*)\./g, '$1');
-        b.set(input.value);
-        if (f.type === 'percent') updateTotals();
-      });
-      if (f.type === 'percent') wrap.append(h('div', { class: 'suffix' }, input, h('span', {}, '%')));
-      else wrap.append(input);
-      break;
-    }
-    case 'textarea': {
-      const ta = h('textarea', { ...common, class: 'textarea', placeholder: f.placeholder, rows: 3 });
-      ta.value = val || '';
-      ta.addEventListener('input', () => b.set(ta.value));
-      wrap.append(ta); break;
-    }
-    case 'date': {
-      const input = h('input', { ...common, class: 'input', type: 'date', value: val || '' });
-      input.addEventListener('change', () => b.set(input.value));
-      input.addEventListener('click', () => { try { input.showPicker && input.showPicker(); } catch { /* not supported */ } });
-      wrap.append(input); break;
-    }
-    case 'select': {
-      const opts = typeof f.options === 'function' ? f.options(v) : f.options;
-      const sel = h('select', { ...common, class: `select${val ? '' : ' empty'}` }, h('option', { value: '', disabled: true, selected: !val }, f.placeholder || 'Select an option'),
-        ...opts.map(o => h('option', { value: o, selected: val === o }, o)));
-      sel.addEventListener('change', () => {
-        if (f.onChange) Object.assign(state.values, f.onChange(sel.value, state.values));
-        if (f.name === 'ownerRef' && b.item) {
-          const it = b.item();
-          const o = (state.values.owners || []).find(x => String(x.fullName || '').trim() === sel.value);
-          if (o) { it.fullName = o.fullName; if (o.nationality) it.nationality = o.nationality; if (o.phone && o.phone.number && !(it.phone && it.phone.number)) it.phone = { ...o.phone }; if (o.email && !it.email) it.email = o.email; }
-        }
-        b.set(sel.value, true);
-      });
-      wrap.append(sel); break;
-    }
-    case 'country': {
-      const top = key === f.name;
-      wrap.append(countryPicker({ value: val, label: top ? 'Select a country' : 'Select nationality', onChange: code => {
-        if (top && byCode[code]) {
-          ['mobile', 'landline'].forEach(k => { const p = state.values[k]; if (!p || !p.number) state.values[k] = { iso: code, dial: byCode[code].dial, number: '' }; });
-        }
-        b.set(code, top);
-      } }));
-      labelEl.removeAttribute('for'); break;
-    }
-    case 'phone': {
-      const p = val || newPhone();
-      const input = h('input', { ...common, type: 'tel', inputmode: 'tel', autocomplete: key === 'phone' ? 'tel-national' : 'off', placeholder: 'Phone number', value: p.number || '' });
-      input.addEventListener('input', () => { input.value = input.value.replace(/[^\d\s-]/g, ''); b.set({ ...(b.get() || newPhone()), number: input.value.trim() }); });
-      const picker = countryPicker({ value: p.iso, dial: true, label: 'Code', onChange: code => b.set({ ...(b.get() || newPhone()), iso: code, dial: byCode[code].dial }) });
-      wrap.append(h('div', { class: 'phone' }, picker, input)); break;
-    }
-    case 'choice': {
-      const group = h('div', { class: 'choices', role: 'radiogroup', 'aria-label': f.label, id });
-      f.options.forEach(o => {
-        const input = h('input', { type: 'radio', name: key, value: o, checked: val === o });
-        input.addEventListener('change', () => b.set(o, true));
-        group.append(h('label', { class: 'pill' }, input, h('span', {}, o)));
-      });
-      labelEl.removeAttribute('for');
-      wrap.append(group); break;
-    }
-    case 'cards': {
-      const group = h('div', { class: 'cards', role: 'radiogroup', 'aria-label': f.label, id });
-      f.options.forEach(o => {
-        const input = h('input', { type: 'radio', name: key, value: o.value, checked: val === o.value });
-        input.addEventListener('change', () => b.set(o.value, true));
-        group.append(h('label', { class: 'opt-card' }, input, h('div', { class: 'box' }, h('b', {}, o.title), h('span', {}, o.text), o.meta ? h('small', {}, o.meta) : null)));
-      });
-      labelEl.removeAttribute('for');
-      wrap.append(group); break;
-    }
-    case 'file': {
-      const file = files[key];
-      const drop = h('div', { class: `drop${file ? ' has' : ''}` });
-      const input = h('input', { ...common, type: 'file', accept: '.pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png' });
-      const icon = file
-        ? '<svg viewBox="0 0 24 24" fill="none" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>'
-        : '<svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V4M7 9l5-5 5 5M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3"/></svg>';
-      drop.append(h('div', { class: 'ico', html: icon }));
-      if (file) {
-        drop.append(h('div', { class: 'txt' }, h('b', { class: 'fname' }, file.name), h('span', {}, file.size < 1048576 ? `${Math.max(1, Math.round(file.size / 1024))} KB` : `${(file.size / 1048576).toFixed(1)} MB`)),
-          h('button', { type: 'button', class: 'remove', onclick: () => { delete files[key]; b.set(null, true); } }, 'Remove'));
-      } else {
-        drop.append(h('div', { class: 'txt' }, h('b', {}, 'Choose a file or drag it here'), h('span', {}, f.hint || `PDF, JPG or PNG, up to ${MAX_FILE_MB} MB`)), input);
-      }
-      const take = fl => {
-        if (!fl) return;
-        if (!FILE_TYPES.includes(fl.type)) return showError(key, 'Please upload a PDF, JPG or PNG file.');
-        if (fl.size > MAX_FILE_MB * 1048576) return showError(key, `This file is larger than ${MAX_FILE_MB} MB.`);
-        files[key] = fl; b.set({ name: fl.name, size: fl.size }, true);
-      };
-      input.addEventListener('change', () => take(input.files[0]));
-      ['dragenter', 'dragover'].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.add('drag'); }));
-      ['dragleave', 'drop'].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.remove('drag'); }));
-      drop.addEventListener('drop', e => take(e.dataTransfer.files[0]));
-      labelEl.removeAttribute('for');
-      wrap.append(drop); break;
-    }
-  }
-  if (f.hint && req && f.type !== 'file') wrap.append(h('p', { class: 'hint' }, f.hint));
-  wrap.append(h('p', { class: 'error', id: `${id}_err`, role: 'alert' }, errors[key] || ''));
-  if (errors[key]) wrap.classList.add('invalid');
-  return wrap;
-}
-
-// ---------- repeatable groups (owners, signatories, contacts, representatives) ----------
-function ensureItems(g) {
-  if (!Array.isArray(state.values[g.name])) state.values[g.name] = [];
-  while (state.values[g.name].length < (g.min || 1)) state.values[g.name].push(newItem(g));
-  return state.values[g.name];
-}
-function removeItem(g, i) {
-  state.values[g.name].splice(i, 1);
-  // Shift uploaded files of later people down by one.
-  const prefix = `${g.name}.`;
-  const moved = {};
-  for (const k of Object.keys(files)) {
-    if (!k.startsWith(prefix)) continue;
-    const [, idx, sub] = k.split('.');
-    const n = +idx;
-    if (n === i) { delete files[k]; continue; }
-    if (n > i) { moved[`${g.name}.${n - 1}.${sub}`] = files[k]; delete files[k]; }
-  }
-  Object.assign(files, moved);
-  const docs = state.values.docs || {}, movedDocs = {};
-  for (const k of Object.keys(docs)) {
-    if (!k.startsWith(prefix)) continue;
-    const [, idx, sub] = k.split('.');
-    const n = +idx;
-    if (n === i) { delete docs[k]; continue; }
-    if (n > i) { movedDocs[`${g.name}.${n - 1}.${sub}`] = docs[k]; delete docs[k]; }
-  }
-  Object.assign(docs, movedDocs);
-  for (const k of Object.keys(errors)) if (k.startsWith(prefix) || k === g.name) delete errors[k];
-  save(); renderPanel(false);
-}
-function shareTotal() {
-  return (state.values.owners || []).reduce((a, it) => a + (parseFloat(it.share) || 0), 0);
-}
-function updateTotals() {
-  const el = document.querySelector('[data-total="owners"]');
-  if (!el) return;
-  const t = +shareTotal().toFixed(2);
-  el.textContent = `Total: ${t}%`;
-  el.className = `total ${Math.abs(t - 100) < 0.01 ? 'ok' : t > 100 ? 'over' : ''}`;
-}
-function groupEl(g) {
-  const items = ensureItems(g);
-  const box = h('div', { class: 'group field', 'data-field': g.name });
-  box.append(h('div', { class: 'group-head' }, h('h3', {}, g.label, h('span', { class: 'req', 'aria-hidden': 'true' }, '*')), g.hint ? h('p', {}, g.hint) : null));
-  items.forEach((it, i) => {
-    const card = h('div', { class: 'person' },
-      h('div', { class: 'person-head' },
-        h('span', { class: 'badge' }, String(i + 1)),
-        h('b', {}, `${g.itemLabel} ${i + 1}`),
-        items.length > (g.min || 1) ? h('button', { type: 'button', class: 'link-remove', onclick: () => removeItem(g, i) }, 'Remove') : null),
-      h('div', { class: 'grid' }, ...g.fields.filter(sf => !sf.showIf || sf.showIf(state.values, it)).map(sf => fieldEl(sf, itemBinding(g, i, sf)))));
-    box.append(card);
-  });
-  const foot = h('div', { class: 'group-foot' },
-    h('button', { type: 'button', class: 'btn-add', onclick: () => {
-      items.push(newItem(g)); delete errors[g.name]; save(); renderPanel(false);
-      const cards = document.querySelectorAll(`[data-field="${g.name}"] .person`);
-      const last = cards[cards.length - 1];
-      if (last) { last.classList.add('reveal'); last.scrollIntoView({ behavior: 'smooth', block: 'center' }); const inp = last.querySelector('input'); inp && inp.focus({ preventScroll: true }); }
-    } }, h('span', { 'aria-hidden': 'true' }, '+'), g.addLabel),
-    g.name === 'owners' ? h('span', { 'data-total': 'owners', class: 'total' }) : null);
-  box.append(foot);
-  box.append(h('p', { class: 'error', role: 'alert' }, errors[g.name] || ''));
-  if (errors[g.name]) box.classList.add('invalid');
-  return box;
-}
-
-// ---------- documents (company + every person in sections 3, 4 and 5) ----------
-const fileMeta = fl => ({ name: fl.name, size: fl.size });
-const sizeText = n => (n < 1048576 ? `${Math.max(1, Math.round(n / 1024))} KB` : `${(n / 1048576).toFixed(1)} MB`);
-const ICON_OK = '<svg viewBox="0 0 24 24" fill="none" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>';
-const ICON_UP = '<svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V4M7 9l5-5 5 5M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3"/></svg>';
-
-function docState(key) {
-  const docs = state.values.docs || (state.values.docs = {});
-  return docs[key] || (docs[key] = { files: [], na: false, reason: '' });
-}
-function slotDone(slot) {
-  const d = (state.values.docs || {})[slot.key];
-  return !!((files[slot.key] || []).length || (slot.allowNA && d && d.na && String(d.reason || '').trim()));
-}
-function docSlotEl(slot) {
-  const key = slot.key, errKey = `docs.${key}`;
-  const d = docState(key);
-  const list = files[key] || (files[key] = []);
-  const sync = () => { d.files = list.map(fileMeta); clearError(errKey); save(); };
-  const el = h('div', { class: 'field doc-slot', 'data-field': errKey });
-  el.append(h('div', { class: 'label' }, slot.label, slot.required ? h('span', { class: 'req', 'aria-hidden': 'true' }, '*') : h('span', { class: 'opt' }, 'Optional')));
-  if (slot.hint) el.append(h('p', { class: 'hint', style: 'margin:-2px 0 8px' }, slot.hint));
-
-  if (!d.na) {
-    list.forEach((fl, n) => el.append(h('div', { class: 'drop has' },
-      h('div', { class: 'ico', html: ICON_OK }),
-      h('div', { class: 'txt' }, h('b', { class: 'fname' }, fl.name), h('span', {}, sizeText(fl.size))),
-      h('button', { type: 'button', class: 'remove', onclick: () => { list.splice(n, 1); sync(); renderPanel(false); } }, 'Remove'))));
-    if (list.length < (slot.max || 1)) {
-      const input = h('input', { type: 'file', 'aria-label': slot.label, accept: '.pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png', multiple: (slot.max || 1) > 1 ? true : null });
-      const title = list.length ? 'Add the back side' : 'Choose a file or drag it here';
-      const sub = (slot.max || 1) > 1 ? 'Front and back as two photos, or one PDF with both sides' : `PDF, JPG or PNG, up to ${MAX_FILE_MB} MB`;
-      const drop = h('div', { class: 'drop' }, h('div', { class: 'ico', html: ICON_UP }), h('div', { class: 'txt' }, h('b', {}, title), h('span', {}, sub)), input);
-      const take = fls => {
-        for (const fl of [...fls]) {
-          if (list.length >= (slot.max || 1)) break;
-          if (!FILE_TYPES.includes(fl.type)) return showError(errKey, 'Please upload a PDF, JPG or PNG file.');
-          if (fl.size > MAX_FILE_MB * 1048576) return showError(errKey, `This file is larger than ${MAX_FILE_MB} MB.`);
-          list.push(fl);
-        }
-        sync(); renderPanel(false);
-      };
-      input.addEventListener('change', () => take(input.files));
-      ['dragenter', 'dragover'].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.add('drag'); }));
-      ['dragleave', 'drop'].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.remove('drag'); }));
-      drop.addEventListener('drop', e => take(e.dataTransfer.files));
-      el.append(drop);
-    }
-  }
-  if (slot.allowNA) {
-    const cb = h('input', { type: 'checkbox', checked: !!d.na });
-    cb.addEventListener('change', () => { d.na = cb.checked; if (cb.checked) { list.length = 0; d.files = []; } clearError(errKey); save(); renderPanel(false); });
-    el.append(h('label', { class: 'checkline na' }, cb, h('span', {}, 'Not applicable')));
-    if (d.na) {
-      const r = h('input', { type: 'text', class: 'input', value: d.reason || '', placeholder: 'Reason, for example: UAE national, no visa required', 'aria-label': 'Reason' });
-      r.addEventListener('input', () => { d.reason = r.value; clearError(errKey); save(); updateDocCount(); });
-      el.append(r);
-    }
-  }
-  el.append(h('p', { class: 'error', role: 'alert' }, errors[errKey] || ''));
-  if (errors[errKey]) el.classList.add('invalid');
-  return el;
-}
-function updateDocCount() {
-  const el = document.querySelector('[data-doc-count]');
-  if (!el) return;
-  const slots = docSlots(state.values).filter(s => s.required);
-  const done = slots.filter(slotDone).length;
-  el.textContent = `${done} of ${slots.length} required documents ready`;
-  el.className = `total ${done === slots.length ? 'ok' : ''}`;
-}
-function docsEl() {
-  const wrap = h('div', { class: 'field docs' });
-  wrap.append(h('div', { class: 'doc-summary' }, h('span', { 'data-doc-count': '1', class: 'total' })));
-  let current = null, box = null;
-  for (const slot of docSlots(state.values)) {
-    if (slot.group !== current) {
-      current = slot.group;
-      box = h('div', { class: 'doc-group' }, h('h3', {}, slot.group), h('div', { class: 'doc-grid' }));
-      wrap.append(box);
-    }
-    box.lastChild.append(docSlotEl(slot));
-  }
-  setTimeout(updateDocCount);
-  return wrap;
-}
-
-function showError(name, msg) {
-  errors[name] = msg;
-  const el = document.querySelector(`[data-field="${name}"]`);
-  if (el) { el.classList.add('invalid'); $('.error', el).textContent = msg; }
-}
-
-// Extra checks the shared schema cannot do (phone numbers, dates relative to today).
-function extraChecks(sectionId) {
-  const e = {};
-  const v = state.values;
-  const checkPhone = (key, p) => {
-    if (!p || !p.number) return;
-    const n = parsePhoneNumberFromString(p.number, p.iso);
-    if (!n || !n.isValid()) e[key] = 'Please check the phone number and country code.';
-  };
-  for (const s of SECTIONS) {
-    if (sectionId && s.id !== sectionId) continue;
-    for (const f of s.fields) {
-      if (!isShown(f, v)) continue;
-      if (f.type === 'phone') checkPhone(f.name, v[f.name]);
-      if (f.type === 'group') (v[f.name] || []).forEach((it, i) => f.fields.forEach(sf => { if (sf.type === 'phone') checkPhone(`${f.name}.${i}.${sf.name}`, it[sf.name]); }));
-    }
-  }
-  if (!sectionId || sectionId === 'company') {
-    const today = new Date().toISOString().slice(0, 10);
-    if (v.tradeLicenceExpiry && v.tradeLicenceExpiry < today) e.tradeLicenceExpiry = 'This date has passed. Please use the expiry date of your current licence.';
-    if (v.establishmentDate && v.establishmentDate > today) e.establishmentDate = 'The establishment date cannot be in the future.';
-  }
-  return e;
-}
-
-// ---------- panels ----------
-function renderSteps() {
-  const nav = $('#steps');
-  nav.replaceChildren(...STEPS.map((s, i) => {
-    const cls = i === state.step ? 'current' : i <= state.reached ? 'done' : '';
-    return h('button', { type: 'button', class: `step ${cls}`, 'aria-current': i === state.step ? 'step' : null, disabled: i > state.reached || i === state.step ? true : null,
-      onclick: () => go(i) }, h('span', { class: 'dot' }, i < state.reached && i !== state.step ? '✓' : String(i + 1)), h('span', { class: 'lbl' }, SHORT[s.id]));
-  }));
-  $('#progressBar').style.width = `${((state.step + 1) / STEPS.length) * 100}%`;
-  $('#stepcount').textContent = `Step ${state.step + 1} of ${STEPS.length}`;
-  $('#back').classList.toggle('hidden', state.step === 0);
-  const next = $('#next');
-  const last = state.step === STEPS.length - 1;
-  next.classList.toggle('submit', last);
-  next.textContent = last ? 'Submit form' : 'Continue';
-}
-
-function renderPanel(fresh = true) {
-  const panel = $('#panel');
-  const step = STEPS[state.step];
-  if (step.id === 'review') return renderReview(fresh);
-  const section = SECTIONS.find(s => s.id === step.id);
-  const shown = section.fields.filter(f => isShown(f, state.values));
-  const active = document.activeElement && document.activeElement.name;
-  const box = h('div', { class: fresh ? 'panel' : '' },
-    h('div', { class: 'panel-head' }, h('h2', {}, section.title), h('p', {}, section.subtitle)),
-    h('div', { class: 'grid' }, ...shown.map(f => {
-      const el = f.type === 'group' ? groupEl(f) : f.type === 'docs' ? docsEl() : fieldEl(f);
-      if (!fresh && !visibleBefore.has(f.name)) el.classList.add('reveal');
-      return el;
-    })));
-  visibleBefore = new Set(shown.map(f => f.name));
-  panel.replaceChildren(box);
-  updateTotals();
-  if (!fresh && active) { const el = panel.querySelector(`input[name="${active}"]:checked, [name="${active}"]`); el && el.focus({ preventScroll: true }); }
-  renderSteps();
-}
-
-function renderReview(fresh) {
-  const v = state.values;
-  const rows = summaryRows(v, countryName);
-  const secs = SECTIONS.map((s, i) => {
-    const items = s.id === 'documents'
-      ? docRows(v).map(r => ({ label: `${r.group}: ${r.label}`, value: r.value }))
-      : rows.filter(r => r.section === s.title);
-    return h('section', { class: 'review-sec' },
-      h('header', {}, h('h3', {}, s.title), h('button', { type: 'button', class: 'edit', onclick: () => go(i) }, 'Edit')),
-      h('dl', {}, ...items.map(r => h('div', { class: 'row' }, h('dt', {}, r.label), h('dd', { class: r.value ? '' : 'none' }, r.value || 'Not provided')))));
-  });
-  const cb = h('input', { type: 'checkbox', id: 'declare', checked: !!v.declaration });
-  const declare = h('label', { class: `declare${errors.declaration ? ' invalid' : ''}`, for: 'declare' }, cb, h('div', {}, h('b', {}, 'Customer / Supplier declaration'), h('p', {}, DECLARATION)));
-  cb.addEventListener('change', () => { setValue('declaration', cb.checked); declare.classList.remove('invalid'); });
-  $('#panel').replaceChildren(h('div', { class: fresh ? 'panel' : '' },
-    h('div', { class: 'panel-head' }, h('h2', {}, 'Review and submit'), h('p', {}, 'Please check your answers before submitting.')),
-    ...secs, declare, h('div', { id: 'status' })));
-  renderSteps();
-}
-
-function go(i) {
-  state.step = i; state.reached = Math.max(state.reached, i); errors = {}; visibleBefore = new Set(); save();
-  renderPanel(true);
-  window.scrollTo({ top: $('.shell').offsetTop - 12, behavior: 'smooth' });
-}
-
-function checkStep() {
-  const id = STEPS[state.step].id;
-  errors = { ...validate(state.values, id), ...extraChecks(id) };
-  if (Object.keys(errors).length) {
-    renderPanel(false);
-    const first = document.querySelector('.field.invalid');
-    if (first) { first.scrollIntoView({ behavior: 'smooth', block: 'center' }); const inp = first.querySelector('input:not([type=file]), select, textarea, button'); inp && inp.focus({ preventScroll: true }); }
-    return false;
-  }
-  return true;
-}
-
-// ---------- submit ----------
-async function submit() {
-  const v = state.values;
-  const all = { ...validate(v), ...extraChecks('contact'), ...extraChecks('company') };
-  if (Object.keys(all).length) {
-    const idx = SECTIONS.findIndex(s => s.fields.some(f => Object.keys(all).some(k => k === f.name || k.startsWith(`${f.name}.`))));
-    go(idx); errors = all; renderPanel(false); return;
-  }
-  if (!v.declaration) { errors.declaration = true; $('.declare').classList.add('invalid'); $('.declare').scrollIntoView({ behavior: 'smooth', block: 'center' }); return; }
-
-  const btn = $('#next'), status = $('#status');
-  btn.disabled = true; $('#back').disabled = true;
-  btn.replaceChildren(h('span', { class: 'spin' }), 'Submitting');
-  try {
-    const toSend = [];
-    for (const slot of docSlots(v)) {
-      const d = (v.docs || {})[slot.key];
-      if (d && d.na) continue;
-      (files[slot.key] || []).forEach((file, n) => toSend.push([slot.key, file, n]));
-    }
-    const loaded = {};
-    const bar = h('span');
-    const upText = h('span', {}, 'Preparing your documents');
-    if (toSend.length) status.replaceChildren(h('div', { class: 'uploading' }, upText, h('div', { class: 'bar' }, bar)));
-    let doneCount = 0;
-    // Phone photos are shrunk first, so uploads are quick and storage stays small.
-    const prepared = await Promise.all(toSend.map(async ([field, file, n]) => [field, await compressImage(file), n, file.name]));
-    const total = prepared.reduce((a, [, f]) => a + f.size, 0) || 1;
-    const progress = (id, done) => { loaded[id] = done; bar.style.width = `${Math.min(100, (Object.values(loaded).reduce((a, b) => a + b, 0) / total) * 100)}%`; };
-    let ticket = null;
-    if (!PREVIEW && prepared.length) {
-      const r = await fetch('/api/upload-token', { method: 'POST' });
-      ticket = await r.json().catch(() => null);
-      if (!r.ok || !ticket || !ticket.url) throw new Error('We could not start the document upload.');
-    }
-    upText.textContent = `Uploading documents securely (0 of ${prepared.length} done)`;
-    const uploaded = await mapLimit(prepared, 4, async ([field, file, n, origName]) => {
-      const id = `${field}-${n}`;
-      if (PREVIEW) {
-        for (let i = 1; i <= 10; i++) { await new Promise(r => setTimeout(r, 60)); progress(id, (file.size * i) / 10); }
-        return { field, n, id: '', name: origName, contentType: file.type, size: file.size };
-      }
-      let out;
-      for (let attempt = 0; attempt < 2 && !out; attempt++) {
-        try { out = await uploadToDrive(ticket, field, n, file, origName, p => progress(id, p)); }
-        catch (e) { console.error(e); if (attempt) throw new Error(`We could not upload your documents (${e.message}).`); }
-      }
-      doneCount++; upText.textContent = `Uploading documents securely (${doneCount} of ${prepared.length} done)`;
-      return { field, n, id: out, name: origName, contentType: file.type, size: file.size };
-    });
-    const sendText = h('span', {}, 'Preparing your PDF');
-    status.replaceChildren(h('div', { class: 'uploading' }, sendText, h('div', { class: 'note' }, 'This can take up to a minute. Please keep this page open.')));
-    const sendTimer = setTimeout(() => { sendText.textContent = 'Sending your details to CompuAge'; }, 9000);
-    if (PREVIEW) {
-      await new Promise(r => setTimeout(r, 700));
-      try { localStorage.removeItem(STORE_KEY); } catch { /* ignore */ }
-      return showDone('CA-SUP-PREVIEW', v.email);
-    }
-    const res = await fetch('/api/submit', { method: 'POST', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ values: v, files: uploaded, hp: $('#hp').value, invite: INVITE, folderId: (ticket && ticket.folder) || '' }) });
-    clearTimeout(sendTimer);
-    const data = await res.json().catch(() => ({}));
-    if (!res.ok || !data.ok) throw new Error(data.error || 'Something went wrong while submitting.');
-    try { localStorage.removeItem(STORE_KEY); } catch { /* ignore */ }
-    showDone(data.ref, v.email);
-  } catch (err) {
-    console.error(err);
-    status.replaceChildren(h('div', { class: 'alert' }, `${err.message || 'Submission failed.'} Please try again, or email admin@compuagedubai.com if it keeps happening.`));
-    btn.disabled = false; $('#back').disabled = false; btn.textContent = 'Submit form';
-  }
-}
-
-// ---- Document uploads: straight from the browser to CompuAge's Google Drive ----
-async function mapLimit(items, limit, fn) {
-  const out = new Array(items.length); let i = 0;
-  await Promise.all(Array.from({ length: Math.min(limit, items.length) }, async () => {
-    while (i < items.length) { const k = i++; out[k] = await fn(items[k]); }
-  }));
-  return out;
-}
-
-async function compressImage(file) {
-  if (!/^image\/(jpeg|png)$/.test(file.type) || file.size < 400 * 1024 || typeof createImageBitmap !== 'function') return file;
-  try {
-    const bmp = await createImageBitmap(file);
-    const scale = Math.min(1, 2000 / Math.max(bmp.width, bmp.height));
-    const c = document.createElement('canvas');
-    c.width = Math.round(bmp.width * scale); c.height = Math.round(bmp.height * scale);
-    const ctx = c.getContext('2d'); ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, c.width, c.height);
-    ctx.drawImage(bmp, 0, 0, c.width, c.height);
-    const blob = await new Promise(r => c.toBlob(r, 'image/jpeg', 0.82));
-    if (!blob || blob.size >= file.size) return file;
-    return new File([blob], file.name.replace(/\.[^.]+$/, '') + '.jpg', { type: 'image/jpeg' });
-  } catch { return file; }
-}
-
-function fileToBase64(file) {
-  return new Promise((resolve, reject) => {
-    const r = new FileReader();
-    r.onload = () => resolve(String(r.result).split(',')[1] || '');
-    r.onerror = () => reject(r.error);
-    r.readAsDataURL(file);
-  });
-}
-
-async function uploadToDrive(ticket, field, n, file, origName, onProgress) {
-  const base64 = await fileToBase64(file);
-  const body = JSON.stringify({ action: 'upload', session: ticket.session, exp: ticket.exp, sig: ticket.sig, folder: ticket.folder || '',
-    slot: field, n, name: origName, mimeType: file.type, base64 });
-  // Plain text body and no extra headers or progress listeners: a "simple" request, so the
-  // browser sends no CORS preflight (Google Apps Script cannot answer one).
-  const ctrl = new AbortController(); const timer = setTimeout(() => ctrl.abort(), 120000);
-  try {
-    const r = await fetch(ticket.url, { method: 'POST', body, redirect: 'follow', signal: ctrl.signal });
-    const d = await r.json().catch(() => null);
-    if (!r.ok || !d || !d.ok || !d.id) throw new Error((d && d.error) || `Upload failed (${r.status})`);
-    onProgress(file.size);
-    return d.id;
-  } finally { clearTimeout(timer); }
-}
-
-function showDone(ref, email) {
-  $('#steps').remove(); $('.progress span').style.width = '100%';
-  $('#form').replaceChildren(h('div', { class: 'done panel' },
-    h('div', { class: 'tick', html: '<svg viewBox="0 0 24 24" fill="none" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>' }),
-    h('h2', {}, 'Thank you. Your details have been submitted.'),
-    h('p', { html: `Our admin team will review your information and update your Customer / Supplier record. A copy has been sent to <b>${esc(email)}</b>.` }),
-    h('div', { class: 'ref' }, h('small', {}, 'Reference'), ref)));
-  window.scrollTo({ top: 0, behavior: 'smooth' });
-}
-
-// ---------- wire up ----------
-$('#form').addEventListener('submit', e => {
-  e.preventDefault();
-  if (STEPS[state.step].id === 'review') return submit();
-  if (checkStep()) go(state.step + 1);
+ });});
+ $('#docsPeople').innerHTML=html||'<div class="empty">Add people in Sections 3 to 5 first.</div>';
+ $$('.up.optional .err').forEach(e=>e.remove());
+};
+const addFiles=(id,list)=>{const arr=FILES[id]=FILES[id]||[];let rej=0;
+ [...list].forEach(f=>{if(f.size>MAXB||!/\.(pdf|jpe?g|png)$/i.test(f.name)){rej++;return;}if(!arr.some(x=>x.name===f.name&&x.size===f.size))arr.push(f);});
+ renderDocs();const box=$(`[data-up="${id}"]`);if(rej&&box){box.classList.add('bad');box.querySelector('.err').textContent='Some files were skipped: only PDF, JPG or PNG up to 10 MB.';}};
+const checkDocs=()=>{let bad=0,first=null;$$('.up',steps[6]).forEach(u=>{const id=u.dataset.up,ok=u.dataset.optional||naState[id]||(FILES[id]||[]).length>0;u.classList.toggle('bad',!ok);if(!ok){bad++;first=first||u;}});return [bad,first];};
+document.addEventListener('change',e=>{const t=e.target;
+ if(t.matches('[data-file]')){addFiles(t.dataset.file,t.files);t.value='';}
+ if(t.matches('[data-na]')){naState[t.dataset.na]=t.checked;renderDocs();}
+ if(t.matches('[data-key=nonres]'))t.closest('.ent').classList.toggle('nr',t.checked);
 });
-$('#form').addEventListener('keydown', e => {
-  if (e.key === 'Enter' && e.target.tagName === 'INPUT' && e.target.type !== 'submit' && !e.target.closest('.combo')) { e.preventDefault(); $('#next').click(); }
+document.addEventListener('click',e=>{const b=e.target.closest('[data-unfile]');if(b){FILES[b.dataset.unfile].splice(+b.dataset.j,1);renderDocs();}});
+['dragover','dragenter'].forEach(ev=>document.addEventListener(ev,e=>{const d=e.target.closest&&e.target.closest('.drop');if(d){e.preventDefault();d.classList.add('over');}}));
+['dragleave','drop'].forEach(ev=>document.addEventListener(ev,e=>{const d=e.target.closest&&e.target.closest('.drop');if(d){d.classList.remove('over');if(ev==='drop'){e.preventDefault();addFiles(d.querySelector('input').dataset.file,e.dataTransfer.files);}}}));
+
+// review
+const sv=el=>{const h=el.closest('[hidden]');return !h||h.classList.contains('step');};
+const clean=t=>t.replace(/\*/g,'').replace(/\s+/g,' ').trim();
+const valOf=box=>{
+ const r=box.querySelector('input[type=radio]:checked');if(box.querySelector('input[type=radio]'))return r?r.value:'';
+ const sel=[...box.querySelectorAll('select')].find(x=>sv(x));
+ if(sel){if(sel.value===OTHER){const o=[...box.querySelectorAll('input.other')].find(x=>sv(x));return o?o.value.trim():'';}return sel.value?sel.options[sel.selectedIndex].text:'';}
+ const oth=[...box.querySelectorAll('input.other')].find(x=>sv(x));if(oth)return oth.value.trim();
+ const el=[...box.querySelectorAll('input:not(.cc):not([type=checkbox]),textarea')].find(x=>sv(x));
+ if(!el)return '';const v=el.value.trim();if(!v)return '';
+ if(el.type==='date'){const d=new Date(v+'T00:00');return isNaN(d)?v:d.toLocaleDateString('en-GB',{day:'2-digit',month:'short',year:'numeric'});}
+ if(el.type==='number')return v+'%';
+ const cc=el.parentElement.querySelector('.cc');return cc?cc.value+' '+v:v;
+};
+const kv=rows=>`<dl class="kv">${rows.map(([k,v])=>`<dt>${esc(k)}</dt>${v===''||v==null?'<dd class="none">Not provided</dd>':`<dd>${typeof v==='object'?v.html:esc(v)}</dd>`}`).join('')}</dl>`;
+const rvHead=(n,title,tag)=>`<div class="rv-h"><h3><i>${esc(tag)}</i>${esc(title)}</h3><button type="button" class="edit" data-edit="${n}">Edit</button></div>`;
+const renderReview=()=>{
+ let h='';
+ [0,1].forEach(n=>{const rows=[];
+  $$('.q',steps[n]).forEach(q=>{if(!sv(q))return;const t=q.querySelector('.t');if(!t)return;
+   const own=q.cloneNode(true);own.querySelectorAll('.sub,#grpWrap').forEach(x=>x.remove());
+   rows.push([clean(t.textContent),valOf(q.querySelector('.sub,#grpWrap')?{querySelector:s2=>own.querySelector(s2),querySelectorAll:s2=>[...q.querySelectorAll(s2)].filter(x=>!x.closest('.sub,#grpWrap'))}:q)]);
+   const fz=q.querySelector('#fzBlock');if(fz&&!fz.hidden)[...fz.children].forEach(d=>rows.push(['Free zone: '+clean(d.querySelector('label').textContent),valOf(d)]));
+   const g=q.querySelector('#grpWrap');if(g&&!g.hidden)rows.push(['VAT group company name',valOf(g)]);
+  });
+  h+=`<div class="rv">${rvHead(n,steps[n].dataset.title,'Section '+(n+1))}${kv(rows)}</div>`;});
+ [2,3,4,5].forEach(n=>{const box=$('.ents',steps[n]),k=box.dataset.k;let inner='';
+  [...box.children].forEach((en,j)=>{const nr=en.querySelector('[data-key=nonres]');const rows=[];
+   if(k==='ubo'&&!en.querySelector('[data-key=name]').value.trim()){inner+=`<div class="rv-sub">${esc(TBL[k].p)} ${j+1}</div>${kv([['Details','Not provided (optional)']])}`;return;}
+   if(nr)rows.push(['UAE resident',nr.checked?'No':'Yes']);
+   $$('.f',en).forEach(f=>{if(nr&&nr.checked&&f.classList.contains('uae'))return;rows.push([clean(f.querySelector('label').textContent),valOf(f)]);});
+   inner+=`<div class="rv-sub">${esc(TBL[k].p)} ${j+1}</div>${kv(rows)}`;});
+  h+=`<div class="rv">${rvHead(n,steps[n].dataset.title,'Section '+(n+1))}${inner}</div>`;});
+ renderDocs();const drows=$$('.up').map(u=>{const id=u.dataset.up,lab=clean(u.querySelector('.up-l b').textContent),f=FILES[id]||[];
+  return [lab,naState[id]?'Not applicable':f.length?{html:f.map(x=>`<span class="fl">${esc(x.name)}</span>`).join('')}:''];});
+ h+=`<div class="rv">${rvHead(6,'Supporting Documents','Section 7')}${kv(drows)}</div>`;
+ const sigRow=signed?{html:`<img src="${cv.toDataURL('image/png')}" alt="Signature">`}:'';
+ h+=`<div class="rv">${rvHead(7,'Declaration & Signature','Declaration')}${kv([['Declaration accepted',$('#agree').checked?'Yes':''],['Filled by',$('#by_name').value.trim()],['Position',$('#by_pos').value.trim()],['Contact No.',valOf($('#by_tel').closest('[data-req]'))],['Email ID',$('#by_mail').value.trim()],['Signature',sigRow]])}</div>`;
+ $('#review').innerHTML=h;
+};
+let editing=false;
+document.addEventListener('click',e=>{const b=e.target.closest('[data-edit]');if(b){editing=true;show(+b.dataset.edit,true);}});
+
+// phone and Emirates ID formats
+const telMsg=x=>{const cc=(x.parentElement.querySelector('.cc')||{}).value||'',d=x.value.replace(/\D/g,''),land=x.dataset.tel==='land';
+ if(!d)return '';
+ if(cc.replace(/\s/g,'')==='+971'){if(land)return d.length===8?'':'UAE landline numbers need 8 digits after +971, for example 4 393 4537.';return d.length===9?'':'UAE mobile numbers need 9 digits after +971, for example 50 123 4567.';}
+ return d.length>=6&&d.length<=14?'':'Please enter a valid phone number.';};
+const fmtEid=v=>{const d=v.replace(/\D/g,'').slice(0,15);return [d.slice(0,3),d.slice(3,7),d.slice(7,14),d.slice(14,15)].filter(Boolean).join('-');};
+const EID_RE=/^784-\d{4}-\d{7}-\d$/;
+const placeTel=()=>$$('input[data-tel]').forEach(x=>{const uae=((x.parentElement.querySelector('.cc')||{}).value||'').replace(/\s/g,'')==='+971';x.placeholder=uae?(x.dataset.tel==='land'?'4 123 4567':'50 123 4567'):(x.dataset.tel==='land'?'Landline number':'Mobile number');});
+document.addEventListener('input',e=>{const x=e.target;
+ if(x.matches('input[data-tel]')){let v=x.value.replace(/[^\d ]/g,'');const uae=((x.parentElement.querySelector('.cc')||{}).value||'').replace(/\s/g,'')==='+971';if(uae){v=v.replace(/^0+/,'');const max=x.dataset.tel==='land'?8:9;let n=0;v=[...v].filter(c=>c===' '||++n<=max).join('');}if(v!==x.value)x.value=v;}
+ if(x.matches('[data-key=eid]')){const f=fmtEid(x.value);if(f!==x.value)x.value=f;}
+ if(x.matches('input.cc'))placeTel();
+},true);
+
+// share total (owners must total 100%)
+const shareSum=()=>Math.round($$('.ents[data-k=own] [data-key=share]').reduce((t,x)=>t+(parseFloat(x.value)||0),0)*100)/100;
+const updShare=(strict)=>{const t=shareSum(),b=$('#shareTot');if(!b)return true;const ok=Math.abs(t-100)<0.01;
+ $('#shareVal').textContent=t+'%';$('#shareBar').style.width=Math.min(t,100)+'%';
+ b.classList.toggle('ok',ok);b.classList.toggle('over',t>100);
+ $('#shareMsg').textContent=ok?'Shares add up to 100%.':t>100?`Total is ${t}%, which is ${Math.round((t-100)*100)/100}% over 100%. Please correct the shares.`:`${Math.round((100-t)*100)/100}% still to allocate. All owners / partners together must add up to 100%.`;
+ if(strict!==undefined)b.classList.toggle('bad',!ok&&strict);else if(ok)b.classList.remove('bad');return ok;};
+document.addEventListener('input',e=>{if(e.target.matches('.ents[data-k=own] [data-key=share]'))updShare();});
+document.addEventListener('click',e=>{if(e.target.closest('[data-rm]')||e.target.closest('[data-add=own]'))setTimeout(()=>updShare(),0);});
+
+// steps
+const steps=$$('.step');let cur=0,maxSeen=0;
+steps.forEach((st,i)=>$$('.no',st).forEach(n=>n.dataset.s=i+1));
+$('#bars').innerHTML=steps.map((st,i)=>`<li><button type="button" data-go="${i}" aria-label="Step ${i+1}: ${esc(st.dataset.short)}"><i></i><span>${esc(st.dataset.short)}</span></button></li>`).join('');
+const show=(n,scroll)=>{
+ steps.forEach((st,i)=>{st.hidden=i!==n;st.classList.toggle('in',i===n);});
+ cur=n;maxSeen=Math.max(maxSeen,n);
+ $$('#bars li').forEach((li,i)=>{li.className=i===n?'cur':(i<=maxSeen?'past':'');li.querySelector('button').disabled=i>maxSeen;});
+ $('#stepName').textContent=steps[n].dataset.title;$('#stepCount').textContent=`Step ${n+1} of ${steps.length}`;
+ $('#intro').hidden=n!==0;$('#back').hidden=n===0;const last=steps.length-1;if(n===last)editing=false;$('#next').textContent=n===last?'Submit form':(editing?'Save and back to review':(n===last-1?'Review your details':'Continue'));
+ if(n===last)renderReview();$('#sum').textContent='';
+ if(steps[n].querySelector('.ents'))$$('.ents',steps[n]).forEach(b=>{if(!b.querySelector('.ent:not(.shut)')&&b.lastElementChild)setOpen(b.lastElementChild,true);});
+ if(n===6)renderDocs();
+ refreshCbs();if(n===2)updShare();
+ if(scroll)$('#prog').scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});
+ save();
+};
+
+// validation
+const okMail=v=>/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v);
+const visible=el=>!el.closest('[hidden]');
+const checkBox=box=>{
+ const r=box.dataset.req;if(!r||!visible(box))return true;let ok=true;
+ const el=box.querySelector('input:not(.cc):not([type=radio]),select,textarea');
+ if(r==='radio')ok=!!box.querySelector('input[type=radio]:checked');
+ else if(r==='check')ok=$('#agree').checked;
+ else if(r==='sig')ok=signed;
+ else if(r==='pick'){const id=box.dataset.pick,x=$('#'+id),o=$('#'+id+'_other');ok=x.hidden||x.value===OTHER?!!(o&&o.value.trim()):!!x.value;}
+ else if(r==='tel-opt'){const m=telMsg(el);ok=!m;if(m)box.querySelector('.err').textContent=m;}
+ else{const v=el.value.trim();ok=r==='email'?okMail(v):r==='trn'?/^\d{15}$/.test(v):!!v;
+  if(ok&&el.dataset.tel){const m=telMsg(el);ok=!m;box.querySelector('.err').textContent=m||'';}
+  else if(!ok&&el.dataset.tel)box.querySelector('.err').textContent=el.dataset.tel==='land'?'Please enter a landline number.':'Please enter a mobile number.';}
+ box.classList.toggle('bad',!ok);return ok;
+};
+const entHasData=en=>$$('[data-key]',en).some(y=>y.type!=='checkbox'&&y.dataset.key!=='name'&&y.value.trim()&&y.value!==OTHER);
+const checkF=f=>{const r=f.dataset.ereq,x=f.querySelector('[data-key]');let v=x.value.trim();let ok,msg='';
+ if(r==='resp'){const o=f.querySelector('input.other');v=x.value===OTHER?(o?o.value.trim():''):v;ok=!!v;}
+ else if(r==='text')ok=!!v;else if(r==='email')ok=okMail(v);else if(r==='email-opt')ok=!v||okMail(v);
+ else if(r==='ubo-name'){ok=!!v||!entHasData(f.closest('.ent'));msg=ok?'':'Enter the name, or clear this beneficial owner.';}
+ else if(r==='tel'){msg=v?telMsg(x):'Required.';ok=!msg;}
+ else if(r==='tel-opt'){msg=telMsg(x);ok=!msg;}
+ else if(r==='pct'||r==='pct-opt'){const n=parseFloat(v);ok=(r==='pct-opt'&&!v)||(n>0&&n<=100);msg=ok?'':(v?'Enter 0 to 100.':'Required.');}
+ else if(r==='eid'||r==='eid-opt'){ok=(r==='eid-opt'&&!v)||EID_RE.test(v);msg=ok?'':(v?'Use the format 784-0000-0000000-0 (15 digits).':'Required.');}
+ const er=f.querySelector('.err');if(er)er.textContent=msg||(r.startsWith('email')?'Enter a valid email.':'Required.');
+ f.classList.toggle('bad',!ok);return ok;};
+const validStep=n=>{
+ const st=steps[n];let bad=0,first=null;
+ $$('[data-req]',st).forEach(b=>{if(!checkBox(b)){bad++;first=first||b;}});
+ $$('.ent',st).forEach(en=>{let eb=0;$$('.f[data-ereq]',en).forEach(f=>{if(en.classList.contains('nr')&&f.classList.contains('uae'))return;if(!checkF(f)){eb++;}});en.classList.toggle('bad-in',!!eb);if(eb){bad+=eb;setOpen(en,true);first=first||en.querySelector('.f.bad');}});
+ if(n===6){const [db,df]=checkDocs();bad+=db;first=first||df;}
+ if(n===2&&!updShare(true)){bad++;first=first||$('#shareTot');}
+ if(bad){$('#sum').textContent=`${n===2&&!updShare()&&bad===1?'Owner / partner shares must add up to 100% before you continue.':`Please complete ${bad} highlighted ${n===6?'upload':'field'}${bad>1?'s':''}.`}`;first.scrollIntoView({behavior:'auto',block:'center'});const fc=first.querySelector&&first.querySelector('input:not(.cc),select,textarea');if(fc)fc.focus({preventScroll:true});}
+ return !bad;
+};
+
+// events
+document.addEventListener('click',e=>{
+ const t=e.target;
+ const add=t.closest('[data-add]');if(add){const en=addEnt(add.dataset.add,true,true);en.querySelector('[data-key]').focus();save();}
+ const rm=t.closest('[data-rm]');if(rm){const box=rm.closest('.ents');rm.closest('.ent').remove();renum(box);if(!box.querySelector('.ent:not(.shut)'))setOpen(box.lastElementChild,true);save();}
+ const tg=t.closest('.ent-tg');if(tg){const en=tg.closest('.ent'),open=en.classList.contains('shut');[...en.parentElement.children].forEach(x=>setOpen(x,false));setOpen(en,open);}
+ const go=t.closest('[data-go]');if(go&&!go.disabled){const n=+go.dataset.go;if(n<=maxSeen)show(n,true);}
 });
-$('#back').addEventListener('click', () => state.step > 0 && go(state.step - 1));
-$('#yr').textContent = new Date().getFullYear();
-renderPanel(true);
+document.addEventListener('focusin',e=>{if(e.target.matches('[data-copy]'))fillCopy(e.target);});
+document.addEventListener('pointerdown',e=>{if(e.target.matches('[data-copy]'))fillCopy(e.target);});
+document.addEventListener('change',e=>{
+ const t=e.target;
+ if(t.matches('[data-copy]')){doCopy(t);return;}
+ if(t.id==='country'){(async()=>{await fillState();await fillCity();await fillPostal();setCC();update();save();})();}
+ if(t.id==='state'){(async()=>{await fillCity();await fillPostal();update();save();})();}
+ if(t.id==='city'||t.id==='city_other'){(async()=>{await fillPostal(true);update();})();}
+ if(t.id==='fz_country'){(async()=>{await fillFzCity();fillZones();update();save();})();}
+ if(t.id==='fz_city')fillZones();
+ if(t.id==='entity'&&FZ_ENTITY.has(t.value)){const y=$('input[name=ftz][value=Yes]');y.checked=true;}
+ if(t.name==='ftz'&&t.value==='Yes'&&!$('#fz_name').value.trim())$('#fz_name').value=$('#legal_name').value.trim();
+ if(t.id==='entity'&&FZ_ENTITY.has(t.value)&&!$('#fz_name').value.trim())$('#fz_name').value=$('#legal_name').value.trim();
+ update();
+ const box=t.closest('[data-req]');if(box)box.classList.remove('bad');
+ save();
+});
+document.addEventListener('input',e=>{
+ const t=e.target;
+ if(t.matches('input.cc'))ccTouched.add(t.name);
+ const box=t.closest('[data-req]');if(box)box.classList.remove('bad');
+ const f=t.closest('.f');if(f)f.classList.remove('bad');
+ save();
+});
+let sending=false;
+$('#f').addEventListener('submit',e=>{
+ e.preventDefault();
+ if(sending)return;
+ if(!validStep(cur))return;
+ if(editing&&cur<steps.length-1){show(steps.length-1,true);return;}
+ if(cur<steps.length-1){show(cur+1,true);return;}
+ submitForm();
+});
+$('#back').addEventListener('click',()=>{if(!sending)show(Math.max(0,cur-1),true);});
+
+// signature
+const cv=$('#sig'),ctx=cv.getContext('2d');let drawing=false,signed=false,last=null;
+const size=()=>{const r=cv.getBoundingClientRect(),d=window.devicePixelRatio||1;cv.width=r.width*d;cv.height=r.height*d;ctx.setTransform(d,0,0,d,0,0);ctx.lineWidth=2.2;ctx.lineCap='round';ctx.lineJoin='round';ctx.strokeStyle='#0b1f5c';ctx.fillStyle='#0b1f5c';signed=false;$('#sigph').style.display='';};
+const pt=e=>{const r=cv.getBoundingClientRect();return{x:e.clientX-r.left,y:e.clientY-r.top}};
+cv.addEventListener('pointerdown',e=>{drawing=true;last=pt(e);cv.setPointerCapture(e.pointerId);ctx.beginPath();ctx.arc(last.x,last.y,1,0,7);ctx.fill();});
+cv.addEventListener('pointermove',e=>{if(!drawing)return;const p=pt(e);ctx.beginPath();ctx.moveTo(last.x,last.y);ctx.lineTo(p.x,p.y);ctx.stroke();last=p;if(!signed){signed=true;$('#sigph').style.display='none';cv.closest('[data-req]').classList.remove('bad');}});
+const end=()=>{drawing=false};cv.addEventListener('pointerup',end);cv.addEventListener('pointercancel',end);
+$('#sigclear').addEventListener('click',size);
+let lastW=0;const ro=new ResizeObserver(()=>{const w=cv.clientWidth;if(w&&w!==lastW){lastW=w;size();}});ro.observe(cv);
+$('#sigdate').textContent='Date: '+new Date().toLocaleDateString('en-GB',{day:'2-digit',month:'short',year:'numeric'});
+
+// save and restore on this device
+const KEY='compuage_einv_v3';let tSave;
+const save=()=>{clearTimeout(tSave);tSave=setTimeout(()=>{try{
+ const v={};$$('#f [name]').forEach(x=>{if(x.type==='radio'){if(x.checked)v[x.name]=x.value;}else if(x.type==='checkbox')v[x.name]=x.checked;else v[x.name]=x.value;});
+ const ents={};Object.keys(counters).forEach(k=>ents[k]=[...$(`.ents[data-k="${k}"]`).children].map(en=>+en.dataset.i));
+ localStorage.setItem(KEY,JSON.stringify({v,ents,cur,maxSeen,cc:[...ccTouched]}));
+ $('#saved').textContent='Progress saved on this device.';
+}catch(_){}},400);};
+const setVal=(name,val)=>{const els=$$(`#f [name="${CSS.escape(name)}"]`);els.forEach(x=>{if(x.type==='radio')x.checked=x.value===val;else if(x.type==='checkbox')x.checked=!!val;else x.value=val;});};
+let data=null;try{data=JSON.parse(localStorage.getItem(KEY)||'null')}catch(_){}
+Object.keys(counters).forEach(k=>{
+ const ids=data&&data.ents&&data.ents[k]&&data.ents[k].length?data.ents[k]:[0];
+ ids.forEach((id,j)=>{counters[k]=id;addEnt(k,j>0,false);});
+ counters[k]=Math.max(...ids)+1;
+});
+(async()=>{
+ const v=data&&data.v;
+ if(v){ccTouched=new Set(data.cc||[]);['country','fz_country'].forEach(n=>{if(v[n]!=null)setVal(n,v[n]);});}
+ await fillState();if(v&&v.state!=null)setVal('state',v.state);
+ await fillCity();if(v&&v.city!=null)setVal('city',v.city);
+ if(v&&v.city_other!=null)setVal('city_other',v.city_other);
+ await fillPostal();if(v&&v.postal!=null)setVal('postal',v.postal);
+ await fillFzCity();if(v&&v.fz_city!=null)setVal('fz_city',v.fz_city);
+ fillZones();
+ const geoKeys=['country','fz_country','state','city','postal','fz_city'];
+ if(v){Object.entries(v).forEach(([n,val])=>{if(!geoKeys.includes(n))setVal(n,val);});maxSeen=Math.min(data.maxSeen||0,steps.length-1);}else setCC();
+ $$('.ents').forEach(b=>{[...b.children].forEach((en,j,a)=>{setOpen(en,j===a.length-1);const nr=en.querySelector('[data-key=nonres]');if(nr)en.classList.toggle('nr',nr.checked);});});
+ update();
+ show(data&&data.cur?Math.min(data.cur,steps.length-1):0,false);
+})();
+
+// ---------------- live submission: documents to CompuAge's Google Drive, then /api/submit ----------------
+const INVITE=(()=>{try{return(new URLSearchParams(location.search).get('r')||'').replace(/[^A-Za-z0-9-]/g,'').slice(0,40);}catch(_){return '';}})();
+const pickVal=id=>{const x=$('#'+id),o=$('#'+id+'_other');if(!x)return '';if(x.hidden||x.value===OTHER)return o?o.value.trim():'';return x.value.trim();};
+const val=id=>{const x=$('#'+id);return x?x.value.trim():'';};
+const ph=name=>{const x=$(`[name="${name}"]`),cc=$(`[name="${name}_cc"]`);return {dial:((cc&&cc.value)||'').replace(/\D/g,''),number:x?x.value.trim():''};};
+const KEYMAP={name:'fullName',share:'share',pos:'role',desig:'designation',nat:'nationality',dob:'dob',nonres:'nonResident',eid:'eid',eidx:'eidExpiry',pp:'passportNo',ppx:'passportExpiry',mob:'phone',mail:'email',resp:'responsibility'};
+const GKEY={own:'owners',ubo:'ubo',sig:'signatories',apr:'accountDept'};
+const IDX={};
+const people=k=>{const out=[];
+ [...$(`.ents[data-k="${k}"]`).children].forEach(en=>{
+  const nm=en.querySelector('[data-key=name]').value.trim();if(k==='ubo'&&!nm)return;
+  const nr=!!(en.querySelector('[data-key=nonres]')||{}).checked,it={};
+  $$('[data-key]',en).forEach(x=>{const key=x.dataset.key,f=KEYMAP[key];if(!f)return;
+   if(x.type==='checkbox'){it[f]=x.checked;return;}
+   if((key==='eid'||key==='eidx')&&nr)return;
+   if(x.dataset.tel){const cc=x.parentElement.querySelector('.cc');if(x.value.trim())it[f]={dial:((cc&&cc.value)||'').replace(/\D/g,''),number:x.value.trim()};return;}
+   let v=x.value.trim();if(x.tagName==='SELECT')v=x.value===OTHER?(($('#'+CSS.escape(x.id)+'_other')||{}).value||'').trim():x.value;
+   if(v)it[f]=v;});
+  if(k==='sig'||k==='ubo'){const c=en.querySelector('[data-copy]');if(c&&c.value&&c.value!=='__new'){const oi=[...$('.ents[data-k=own]').children].findIndex(o=>o.dataset.i===c.value);if(oi>=0)it.sameAsOwner=`Owner / Partner ${oi+1}`;}}
+  IDX[`${k}_${en.dataset.i}`]=[GKEY[k],out.length];out.push(it);});
+ return out;};
+const sigData=()=>{const w=Math.min(600,cv.width),h=Math.max(1,Math.round(cv.height*w/cv.width));const c=document.createElement('canvas');c.width=w;c.height=h;c.getContext('2d').drawImage(cv,0,0,w,h);return c.toDataURL('image/png');};
+const collect=()=>{
+ const v={party:radio('party'),legalName:val('legal_name'),tradeLicenceNo:val('tl_no'),entityType:pickVal('entity'),establishmentDate:val('inc_date'),tradeLicenceExpiry:val('tl_exp'),
+  address:val('address'),poBox:val('pobox'),country:pickVal('country'),city:pickVal('city'),landline:ph('landline'),mobile:ph('mobile'),companyEmail:val('co_email'),
+  freeZone:radio('ftz'),contactName:val('pc_name'),designation:val('pc_desig'),email:val('pc_email'),contactMobile:ph('pc_mobile'),
+  vatRegistered:radio('vat_reg'),tin:val('tin'),ctNumber:val('ct_no'),vatGroup:radio('vat_group'),iorNumber:val('ior'),phase:radio('phase'),aspAppointed:radio('asp'),peppol:radio('peppol'),implDate:val('impl_date'),
+  filledByName:val('by_name'),filledByPosition:val('by_pos'),filledByPhone:ph('by_tel'),filledByEmail:val('by_mail'),declaration:$('#agree').checked,signature:signed?sigData():''};
+ if(!$('#qState').hidden)v.state=pickVal('state');
+ if(!$('#qPostal').hidden)v.postalCode=pickVal('postal');
+ if(v.country==='United Arab Emirates'&&UAE_CITY[v.city])v.emirate=UAE_CITY[v.city];
+ if(v.freeZone==='Yes'){v.freeZoneEntityName=val('fz_name');v.freeZoneCountry=pickVal('fz_country');v.freeZoneCity=pickVal('fz_city');v.freeZoneUae=pickVal('fz_zone');}
+ if(v.vatRegistered==='Yes')v.trn=val('trn');
+ if(v.vatGroup==='Yes')v.vatGroupName=val('group_name');
+ if(v.aspAppointed==='Yes'||v.aspAppointed==='In progress')v.aspName=val('asp_name');
+ if(v.peppol==='Yes')v.peppolId=val('peppol_id');
+ Object.keys(IDX).forEach(k=>delete IDX[k]);
+ v.owners=people('own');v.ubo=people('ubo');v.signatories=people('sig');v.accountDept=people('apr');
+ v.docs={};
+ return v;};
+const COSLOT={co_tl:'tradeLicenceFile',co_vat:'vatCertFile',co_ct:'ctCertFile',co_ejari:'ejariFile'};
+const slotOf=id=>{if(COSLOT[id])return COSLOT[id];const m=/^(own|ubo|sig)_(\d+)_(pp|visa|eid)$/.exec(id);if(!m)return null;const g=IDX[`${m[1]}_${m[2]}`];
+ return g?`${g[0]}.${g[1]}.${{pp:'passport',visa:'visa',eid:'eid'}[m[3]]}`:null;};
+// The Drive upload script accepts owners / signatories slot names; beneficial owners use owners.60 and up there.
+const aliasSlot=s=>s.replace(/^ubo\.(\d+)\./,(_,n)=>`owners.${60+ +n}.`);
+const setStatus=h=>{$('#status').innerHTML=h;};
+async function mapLimit(items,limit,fn){const out=new Array(items.length);let i=0;
+ await Promise.all(Array.from({length:Math.min(limit,items.length)},async()=>{while(i<items.length){const k=i++;out[k]=await fn(items[k]);}}));return out;}
+async function compressImage(file){
+ if(!/^image\/(jpeg|png)$/.test(file.type)||file.size<400*1024||typeof createImageBitmap!=='function')return file;
+ try{const bmp=await createImageBitmap(file);const s=Math.min(1,2000/Math.max(bmp.width,bmp.height));const c=document.createElement('canvas');
+  c.width=Math.round(bmp.width*s);c.height=Math.round(bmp.height*s);const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(bmp,0,0,c.width,c.height);
+  const blob=await new Promise(r=>c.toBlob(r,'image/jpeg',0.82));if(!blob||blob.size>=file.size)return file;
+  return new File([blob],file.name.replace(/\.[^.]+$/,'')+'.jpg',{type:'image/jpeg'});}catch(_){return file;}}
+const fileToBase64=file=>new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(String(r.result).split(',')[1]||'');r.onerror=()=>rej(r.error);r.readAsDataURL(file);});
+async function uploadToDrive(ticket,slot,n,file,origName){
+ const base64=await fileToBase64(file);
+ const body=JSON.stringify({action:'upload',session:ticket.session,exp:ticket.exp,sig:ticket.sig,folder:ticket.folder||'',slot,n,name:origName,mimeType:file.type,base64});
+ // Plain text body, no extra headers: a "simple" request, so Google Apps Script gets no CORS preflight.
+ const ctrl=new AbortController(),timer=setTimeout(()=>ctrl.abort(),120000);
+ try{const r=await fetch(ticket.url,{method:'POST',body,redirect:'follow',signal:ctrl.signal});const d=await r.json().catch(()=>null);
+  if(!r.ok||!d||!d.ok||!d.id)throw new Error((d&&d.error)||`Upload failed (${r.status})`);return d.id;}
+ finally{clearTimeout(timer);}}
+async function submitForm(){
+ const v=collect();renderDocs();
+ const sends=[];
+ $$('.up').forEach(u=>{const id=u.dataset.up,slot=slotOf(id);if(!slot)return;
+  if(naState[id]&&!u.dataset.optional){v.docs[slot]={na:true};return;}
+  const f=FILES[id]||[];if(f.length)v.docs[slot]={files:f.map(x=>({name:x.name}))};
+  f.forEach((file,n)=>sends.push([slot,file,n]));});
+ const errs=validate(v);
+ if(Object.keys(errs).length){console.warn(errs);const k=Object.keys(errs)[0];
+  setStatus(`<div class="alert">Some details need another look before submitting (${esc(k)}: ${esc(errs[k])}). Please check the sections above, or email admin@compuagedubai.com if this keeps happening.</div>`);return;}
+ sending=true;const btn=$('#next'),back=$('#back');btn.disabled=true;back.disabled=true;btn.innerHTML='<span class="spin"></span>Submitting';
+ try{
+  let ticket=null,uploaded=[];
+  if(sends.length){
+   setStatus('<div class="uploading"><span id="upText">Preparing your documents</span><div class="bar"><span id="upBar"></span></div></div>');
+   const prepared=await Promise.all(sends.map(async([slot,file,n])=>[slot,await compressImage(file),n,file.name]));
+   const r=await fetch('/api/upload-token',{method:'POST'});ticket=await r.json().catch(()=>null);
+   if(!r.ok||!ticket||!ticket.url)throw new Error('We could not start the document upload.');
+   const upText=$('#upText'),bar=$('#upBar'),total=prepared.reduce((a,[,f])=>a+f.size,0)||1,loaded={};let done=0;
+   upText.textContent=`Uploading documents securely (0 of ${prepared.length} done)`;
+   uploaded=await mapLimit(prepared,4,async([slot,file,n,orig])=>{let id;
+    for(let a=0;a<2&&!id;a++){try{id=await uploadToDrive(ticket,aliasSlot(slot),n,file,orig);}catch(e){console.error(e);if(a)throw new Error(`We could not upload your documents (${e.message}).`);}}
+    loaded[slot+'#'+n]=file.size;bar.style.width=Math.min(100,Object.values(loaded).reduce((a,b)=>a+b,0)/total*100)+'%';
+    done++;upText.textContent=`Uploading documents securely (${done} of ${prepared.length} done)`;
+    return {field:slot,n,id,name:orig,contentType:file.type,size:file.size};});
+  }
+  setStatus('<div class="uploading"><span id="sendText">Preparing your PDF</span><div class="note">This can take up to a minute. Please keep this page open.</div></div>');
+  const tm=setTimeout(()=>{const s=$('#sendText');if(s)s.textContent='Sending your details to CompuAge';},9000);
+  const res=await fetch('/api/submit',{method:'POST',headers:{'Content-Type':'application/json'},
+   body:JSON.stringify({values:v,files:uploaded,hp:$('#hp').value,invite:INVITE,folderId:(ticket&&ticket.folder)||''})});
+  clearTimeout(tm);
+  const data=await res.json().catch(()=>({}));
+  if(!res.ok||!data.ok)throw new Error(data.error||'Something went wrong while submitting.');
+  clearTimeout(tSave);try{localStorage.removeItem(KEY)}catch(_){}
+  $('#donemsg').textContent=`CompuAge will review the details for ${v.legalName} and update your record for UAE e-Invoicing.`;
+  $('#doneref').textContent=data.ref;
+  $('#donemail').innerHTML=`A copy has been sent to <b>${esc(v.email)}</b>.`;
+  setStatus('');document.body.classList.add('sent');window.scrollTo(0,0);
+ }catch(err){console.error(err);
+  setStatus(`<div class="alert">${esc(err.message||'Submission failed.')} Please try again, or email admin@compuagedubai.com if it keeps happening.</div>`);
+  btn.disabled=false;back.disabled=false;btn.textContent='Submit form';sending=false;}
+}
+}

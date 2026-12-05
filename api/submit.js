@@ -1,9 +1,5 @@
-import { SECTIONS, GROUPS, validate, summaryRows, peopleRecords, docSlots, docRows } from '../lib/schema.js';
+import { SECTIONS, GROUPS, MAX_PEOPLE, validate, summaryRows, peopleRecords, docSlots } from '../lib/schema.js';
 import { buildInternalPdf, buildSubmissionPdf } from '../lib/pdf.js';
-import { COUNTRIES } from '../src/countries.js';
-
-const byCode = Object.fromEntries(COUNTRIES.map(c => [c.code, c.name]));
-const countryName = code => byCode[code] || code;
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const DRIVE_ID = /^[A-Za-z0-9_-]{20,80}$/;
 const FORM_NAME = 'UAE e-Invoicing (PEPPOL) Declaration';
@@ -72,22 +68,23 @@ export default async function handler(req, res) {
     if (!DRIVE_ID.test(String(up.id))) return res.status(400).json({ ok: false, error: 'Invalid document reference.' });
   }
   const values = { ...raw };
-  for (const g of GROUPS()) values[g.name] = (Array.isArray(raw[g.name]) ? raw[g.name] : []).slice(0, 50);
+  for (const g of GROUPS()) values[g.name] = (Array.isArray(raw[g.name]) ? raw[g.name] : []).filter(x => x && typeof x === 'object').slice(0, MAX_PEOPLE);
+  values.declaration = raw.declaration === true;
+  if (String(values.signature || '').length > 800000) return res.status(400).json({ ok: false, error: 'The signature image is too large. Please clear it and sign again.' });
   const rawDocs = raw.docs && typeof raw.docs === 'object' ? raw.docs : {};
   values.docs = {};
   for (const slot of docSlots(values)) {
     const mine = uploads.filter(u => u.field === slot.key).sort((x, y) => (x.n || 0) - (y.n || 0)).slice(0, slot.max || 1);
     const d = rawDocs[slot.key] || {};
-    values.docs[slot.key] = { files: mine, na: !!(slot.allowNA && d.na && !mine.length), reason: String(d.reason || '').slice(0, 300) };
+    values.docs[slot.key] = { files: mine, na: !!(slot.allowNA && d.na && !mine.length) };
   }
   const errors = validate(values);
-  if (!values.declaration) errors.declaration = 'Declaration not accepted';
   if (Object.keys(errors).length) return res.status(400).json({ ok: false, error: 'Some required details are missing. Please review the form.', errors });
 
   const ref = makeRef();
   const submittedAt = new Date().toISOString();
   const origin = `https://${req.headers['x-forwarded-host'] || req.headers.host}`;
-  const rows = summaryRows(values, countryName);
+  const rows = summaryRows(values);
   const legalName = String(values.legalName).trim();
   const val = name => (rows.find(r => r.name === name) || {}).value || '';
 
@@ -98,7 +95,8 @@ export default async function handler(req, res) {
     const label = `${slot.group}: ${slot.label}`;
     // Sheet column: same for every company (no person names), e.g. "Owner / Partner 1: Passport copy".
     const col = `${String(slot.group).replace(/^(.*?\d+):.*$/, '$1')}: ${slot.label}`;
-    if (d.na) { documents.push({ field: slot.key, label, col, name: `Not applicable: ${d.reason}`, na: true }); continue; }
+    if (d.na) { documents.push({ field: slot.key, label, col, name: `Not applicable: ${slot.naLabel || ''}`, na: true }); continue; }
+    if (!d.files.length) { if (!slot.required) documents.push({ field: slot.key, label, col, name: 'Not provided (optional)', na: true }); continue; }
     for (const [n, up] of d.files.entries()) {
       const contentType = /pdf/.test(up.contentType) ? 'application/pdf' : /png/.test(up.contentType) ? 'image/png' : 'image/jpeg';
       const ext = contentType === 'application/pdf' ? 'pdf' : contentType === 'image/png' ? 'png' : 'jpg';
@@ -149,13 +147,15 @@ export default async function handler(req, res) {
   const facts = [
     ['Reference', ref],
     ['Submitted', `${uaeTime(submittedAt)} (UAE)`],
-    ['Registered in', [val('emirate'), val('country')].filter(Boolean).join(', ')],
-    ['Free Zone / authority', val('freeZoneUae') || val('freeZoneOther') || val('freeZoneName') || val('licensingAuthority') || val('licensingAuthorityOther') || val('licensingAuthorityText')],
+    ['Filling this form as', val('party')],
+    ['Registered in', [val('city'), val('emirate') || val('state'), val('country')].filter(Boolean).filter((x, i, a) => a.indexOf(x) === i).join(', ')],
+    ['Free Zone', val('freeZoneUae')],
     ['UAE VAT TRN', val('trn') || `Not registered (${val('vatRegistered')})`],
     ['e-Invoicing phase', val('phase')],
     ['Authorised signatory', (values.signatories || []).map(x => `${x.fullName}, ${x.designation}`).join('; ')],
     ['Primary contact', `${val('contactName')}, ${val('designation')}`],
-    ['Documents', `${documents.filter(d => !d.na).length} files attached${documents.some(d => d.na) ? `, ${documents.filter(d => d.na).length} marked not applicable` : ''}`],
+    ['Form filled by', [val('filledByName'), val('filledByPosition')].filter(Boolean).join(', ')],
+    ['Documents', `${documents.filter(d => !d.na).length} files attached${documents.some(d => d.na) ? `, ${documents.filter(d => d.na).length} not applicable or not provided` : ''}`],
     ['Company email / mobile', `${val('companyEmail')}  |  ${val('mobile')}`],
     ['Primary contact email', val('email')],
   ];
@@ -189,12 +189,12 @@ export default async function handler(req, res) {
 
   const record = { Reference: ref, 'Submitted at (UAE)': new Date(submittedAt).toLocaleString('en-GB', { timeZone: 'Asia/Dubai' }) };
   for (const s of SECTIONS) for (const f of s.fields) {
-    if (f.type === 'group' || f.type === 'docs') continue;
+    if (f.type === 'group' || f.type === 'docs' || f.type === 'signature') continue;
     // Some labels repeat across UAE and non-UAE variants of a question: keep whichever was answered.
     const row = rows.find(r => r.name === f.name);
     if (!record[f.label]) record[f.label] = row ? row.value : '';
   }
-  const { cells, people } = peopleRecords(values, countryName);
+  const { cells, people } = peopleRecords(values);
   Object.assign(record, cells);
   // Clickable links in the sheet: the full PDF first, then one column per document.
   const link = (url, text) => `=HYPERLINK("${String(url).replace(/"/g, '%22')}","${text}")`;
@@ -202,6 +202,7 @@ export default async function handler(req, res) {
   record['Documents folder'] = '{{FOLDER_CELL}}';
   for (const d of documents) record[`Doc: ${d.col}`] = d.na ? d.name : link(driveUrl(d.driveId), 'Open file');
   record['Declaration accepted'] = 'Yes';
+  record['Signed'] = values.signature ? 'Yes (drawn signature in the PDF)' : '';
   const peopleRows = people.map(p => ({ Reference: ref, Company: legalName, ...p }));
   const match = {
     invite: String(invite || '').replace(/[^A-Za-z0-9-]/g, '').slice(0, 40),
