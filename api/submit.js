@@ -153,10 +153,10 @@ export default async function handler(req, res) {
     ['UAE VAT TRN', val('trn') || `Not registered (${val('vatRegistered')})`],
     ['e-Invoicing phase', val('phase')],
     ['Authorised signatory', (values.signatories || []).map(x => `${x.fullName}, ${x.designation}`).join('; ')],
-    ['Primary contact', `${val('contactName')}, ${val('designation')}`],
+    ['Primary contact', [val('contactName'), val('designation')].filter(Boolean).join(', ')],
     ['Form filled by', [val('filledByName'), val('filledByPosition')].filter(Boolean).join(', ')],
     ['Documents', `${documents.filter(d => !d.na).length} files attached${documents.some(d => d.na) ? `, ${documents.filter(d => d.na).length} not applicable or not provided` : ''}`],
-    ['Company email / mobile', `${val('companyEmail')}  |  ${val('mobile')}`],
+    ['Company email / mobile', [val('companyEmail'), val('mobile')].filter(Boolean).join('  |  ')],
     ['Primary contact email', val('email')],
   ];
 
@@ -166,8 +166,10 @@ export default async function handler(req, res) {
       ? `The full submission is attached as one PDF: <b>${esc(baseName)}.pdf</b>. It contains every answer, the signed declaration and the supporting documents as annexes.`
       : 'The supporting documents are attached. The summary PDF could not be generated this time, so please refer to the details above.';
   const extraLinks = looseLinks.length ? `<br><br>Documents too large to attach: ${looseLinks.map(d => `<a href="${driveUrl(d.driveId)}">${esc(d.label)}</a>`).join(', ')}` : '';
+  // Contact email is optional: fall back to the company email, then to whoever filled in the form.
+  const replyEmail = [values.email, values.companyEmail, values.filledByEmail].map(x => String(x || '').trim()).find(Boolean) || '';
   const emails = [{
-    to: to.join(','), name: senderName, replyTo: String(values.email).trim(),
+    to: to.join(','), name: senderName, replyTo: replyEmail,
     subject: `${legalName} | ${FORM_NAME} (${ref})`,
     html: emailHtml({ origin, eyebrow: 'New customer / supplier submission', title: legalName, facts,
       intro: `A customer / supplier has completed the ${FORM_NAME}. The key details are below.`, note: linkNote + extraLinks }),
@@ -177,10 +179,10 @@ export default async function handler(req, res) {
   }];
   if (process.env.SEND_SUPPLIER_COPY !== 'false') {
     emails.push({
-      to: String(values.email).trim(), name: senderName, replyTo: to[0],
+      to: replyEmail, name: senderName, replyTo: to[0],
       subject: `Your ${FORM_NAME} has been received (${ref})`,
       html: emailHtml({ origin, eyebrow: 'Submission received', title: 'Thank you, we have received your details',
-        intro: `Dear ${esc(values.contactName)}, thank you for completing the ${FORM_NAME} for <b>${esc(legalName)}</b>. Our team will review the information and update your Customer / Supplier record.`,
+        intro: `Dear ${esc(values.contactName || values.filledByName)}, thank you for completing the ${FORM_NAME} for <b>${esc(legalName)}</b>. Our team will review the information and update your Customer / Supplier record.`,
         facts: [['Reference', ref], ['Submitted', `${uaeTime(submittedAt)} (UAE)`], ['Company', legalName]],
         note: supplierPdf ? 'A copy of your answers is attached as a PDF for your records. If anything changes, please reply to this email.' : 'If anything changes, please reply to this email.' }),
       attachments: supplierPdf ? [{ name: `${baseName}.pdf`, mimeType: 'application/pdf', base64: Buffer.from(supplierPdf).toString('base64') }] : [],
@@ -206,7 +208,7 @@ export default async function handler(req, res) {
   const peopleRows = people.map(p => ({ Reference: ref, Company: legalName, ...p }));
   const match = {
     invite: String(invite || '').replace(/[^A-Za-z0-9-]/g, '').slice(0, 40),
-    emails: [values.email, values.companyEmail].map(x => String(x || '').trim().toLowerCase()).filter(Boolean),
+    emails: [values.email, values.companyEmail, values.filledByEmail].map(x => String(x || '').trim().toLowerCase()).filter(Boolean),
     ref, company: legalName,
   };
 

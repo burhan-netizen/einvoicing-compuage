@@ -336,6 +336,7 @@ const checkBox=box=>{
  else if(r==='sig')ok=signed;
  else if(r==='pick'){const id=box.dataset.pick,x=$('#'+id),o=$('#'+id+'_other');ok=x.hidden||x.value===OTHER?!!(o&&o.value.trim()):!!x.value;}
  else if(r==='tel-opt'){const m=telMsg(el);ok=!m;if(m)box.querySelector('.err').textContent=m;}
+ else if(r==='email-opt'){const v=el.value.trim();ok=!v||okMail(v);}
  else{const v=el.value.trim();ok=r==='email'?okMail(v):r==='trn'?/^\d{15}$/.test(v):!!v;
   if(ok&&el.dataset.tel){const m=telMsg(el);ok=!m;box.querySelector('.err').textContent=m||'';}
   else if(!ok&&el.dataset.tel)box.querySelector('.err').textContent=el.dataset.tel==='land'?'Please enter a landline number.':'Please enter a mobile number.';}
