@@ -457,7 +457,14 @@ function sendTest(mode) {
 
 function buildInvite(mode, p, s) {
   const reminder = mode === 'reminder';
-  const link = s['Form link'] + (s['Form link'].indexOf('?') > -1 ? '&' : '?') + 'r=' + encodeURIComponent(p.id);
+  const link = s['Form link'] + (s['Form link'].indexOf('?') > -1 ? '&' : '?') + 'r=' + encodeURIComponent(p.id) +
+    (p.company ? '&c=' + encodeURIComponent(String(p.company).trim()) : '');
+  // Big highlighted box so the company is clear at a glance (many contacts look after more than one company).
+  const coBox = p.company ? '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:0 0 18px;background:#fff3ec;border:1px solid #f6b48f;border-left:6px solid #ef5a1e;border-radius:10px"><tr>' +
+    '<td style="padding:14px 18px"><div style="font-size:11px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:#ef5a1e">This form is for</div>' +
+    '<div style="margin:4px 0 6px;font-size:24px;line-height:1.25;font-weight:700;color:#141414">' + esc(p.company) + '</div>' +
+    '<div style="font-size:12.5px;line-height:1.5;color:#5d5d5d">Have more than one company? You will get a separate email for each one. Please use each email&rsquo;s own button.</div></td>' +
+    '</tr></table>' : '';
   const deadline = String(s['Deadline'] || '').trim();
   const greeting = p.name ? 'Dear ' + esc(p.name) + ',' : 'Dear Sir / Madam,';
   const forCo = p.company ? ' for <b>' + esc(p.company) + '</b>' : '';
@@ -482,7 +489,7 @@ function buildInvite(mode, p, s) {
     '<div style="margin-top:6px;font-size:11.5px;font-weight:700;color:#7a7a7a">TRN: ' + TRN + '</div></td></tr>' +
     '<tr><td style="padding:14px 28px 0">' +
     '<p style="margin:0 0 6px;font-size:11px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:#ef5a1e">' + (reminder ? 'Reminder' : 'Action required') + '</p>' +
-    '<h1 style="margin:0 0 16px;font-size:20px;line-height:1.3">UAE e-Invoicing (PEPPOL) Declaration</h1>' +
+    '<h1 style="margin:0 0 16px;font-size:20px;line-height:1.3">UAE e-Invoicing (PEPPOL) Declaration</h1>' + coBox +
     '<div style="font-size:14px;line-height:1.65;color:#2e2e2e"><p style="margin:0 0 14px">' + greeting + '</p>' + intro + '</div>' +
     '</td></tr>' +
     '<tr><td align="left" style="padding:18px 28px 6px">' +
@@ -508,7 +515,10 @@ function buildInvite(mode, p, s) {
     '<tr><td style="padding:14px 28px 20px;border-top:1px solid #eeeae6;font-size:11.5px;line-height:1.55;color:#7a7a7a">' + COMPANY + ' &middot; Dubai, United Arab Emirates &middot; TRN ' + TRN + '<br>You are receiving this because you are a customer or supplier of CompuAge Computers L.L.C. If this should go to a colleague, please forward it or reply with their email.</td></tr>' +
     '</table></td></tr></table></body></html>';
 
-  const subject = reminder ? s['Reminder subject'] : s['Invitation subject'];
+  // Subject names the company: {company} in Settings is replaced, otherwise the text after the last " for " is.
+  let subject = String(reminder ? s['Reminder subject'] : s['Invitation subject']);
+  if (p.company) subject = subject.indexOf('{company}') > -1 ? subject.split('{company}').join(String(p.company).trim())
+    : / for [^]*$/.test(subject) ? subject.replace(/ for (?!.* for )[^]*$/, ' for ' + String(p.company).trim()) : subject + ' | ' + String(p.company).trim();
   return { subject: subject, html: html, text: plainText(html) };
 }
 

@@ -449,6 +449,8 @@ Object.keys(counters).forEach(k=>{
 })();
 
 // ---------------- live submission: documents to CompuAge's Google Drive, then /api/submit ----------------
+// The company this invitation is for, from the email's link (?c=...), shown in a banner at the top.
+(()=>{try{const c=(new URLSearchParams(location.search).get('c')||'').replace(/\s+/g,' ').trim().slice(0,160);if(c){$('#forCoName').textContent=c;$('#forCo').hidden=false;}}catch(_){}})();
 const INVITE=(()=>{try{return(new URLSearchParams(location.search).get('r')||'').replace(/[^A-Za-z0-9-]/g,'').slice(0,40);}catch(_){return '';}})();
 const pickVal=id=>{const x=$('#'+id),o=$('#'+id+'_other');if(!x)return '';if(x.hidden||x.value===OTHER)return o?o.value.trim():'';return x.value.trim();};
 const val=id=>{const x=$('#'+id);return x?x.value.trim():'';};
