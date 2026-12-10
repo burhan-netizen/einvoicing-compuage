@@ -258,10 +258,10 @@ function markSubmitted(match, party) {
   const col = recCols(sh);
   const rows = sh.getRange(2, 1, sh.getLastRow() - 1, sh.getLastColumn()).getValues();
   const wanted = (match.emails || []).map(x => String(x).toLowerCase());
-  // Company names are compared without "(Sales)", LLC / L.L.C / FZE etc., capitals and punctuation.
+  // Company names are compared without "(Sales)", LLC / L.L.C / FZE / Pvt Ltd etc., capitals, spaces and punctuation.
+  const DROP = ['llc', 'fze', 'fzco', 'fz', 'fzllc', 'fzc', 'soc', 'co', 'ltd', 'limited', 'pvt', 'private', 'inc', 'llp', 'plc', 'the'];
   const norm = s => String(s || '').toLowerCase().replace(/\([^)]*\)/g, ' ').replace(/\./g, '')
-    .replace(/[^a-z0-9]+/g, ' ').split(' ')
-    .filter(w => w && ['llc', 'fze', 'fzco', 'fz', 'fzllc', 'soc', 'co', 'ltd', 'limited', 'the'].indexOf(w) < 0).join(' ');
+    .replace(/[^a-z0-9]+/g, ' ').split(' ').filter(w => w && DROP.indexOf(w) < 0).join('');
   const done = r => !!r[col['Submitted at']];
   const byInvite = i => !!match.invite && String(rows[i][col['ID']]) === match.invite;
   const byEmail = i => splitEmails(rows[i][col['Email']]).some(x => wanted.indexOf(x) > -1);
@@ -269,11 +269,21 @@ function markSubmitted(match, party) {
   const pick = list => [first(list, byInvite), first(list, i => byEmail(i) && !done(rows[i])),
     first(list, i => !done(rows[i])), list[0]].filter(i => i >= 0)[0];
   const all = rows.map((_, i) => i);
-  // 1. The company named in the form. 2. The invitation link used. 3. The email address.
   const company = norm(match.company);
-  const named = company ? all.filter(i => norm(rows[i][col['Company']]) === company) : [];
+  const rowName = i => norm(rows[i][col['Company']]);
+  // 1. The company named in the form: same name first, then one name containing the other.
+  let named = company ? all.filter(i => rowName(i) === company) : [];
+  if (!named.length && company.length >= 4) {
+    named = all.filter(i => { const n = rowName(i); return n.length >= 4 && (n.indexOf(company) > -1 || company.indexOf(n) > -1); });
+  }
   let idx = named.length ? pick(named) : -1;
-  if (idx < 0) idx = first(all, byInvite);
+  // 2. The invitation link used, unless that company already submitted and another company on the same email has not.
+  if (idx < 0) {
+    const inv = first(all, byInvite);
+    const other = wanted.length ? first(all, i => byEmail(i) && !done(rows[i])) : -1;
+    idx = inv >= 0 && !done(rows[inv]) ? inv : other >= 0 ? other : inv;
+  }
+  // 3. The email address.
   if (idx < 0 && wanted.length) { const em = all.filter(byEmail); idx = em.length ? pick(em) : -1; }
   if (idx < 0) return;
   const r = idx + 2;
