@@ -60,7 +60,9 @@ const ATTACH_LIMIT = 17 * 1024 * 1024;
 export default async function handler(req, res) {
   if (req.method !== 'POST') return res.status(405).json({ ok: false, error: 'Method not allowed' });
   const { values: raw = {}, files = [], hp, invite, folderId } = req.body || {};
-  if (hp) return res.status(200).json({ ok: true, ref: makeRef() }); // bot honeypot
+  // Hidden anti-spam box. Browsers can auto-fill it for real people, so never throw a submission away:
+  // just note it. The required signature, declaration and documents already stop bots.
+  if (hp) console.warn('Hidden anti-spam box was filled; processing normally:', String(hp).slice(0, 80));
 
   // Server-side validation mirrors the browser. Documents are judged only by what was actually uploaded.
   const uploads = (Array.isArray(files) ? files : []).filter(f => f && typeof f.field === 'string');
