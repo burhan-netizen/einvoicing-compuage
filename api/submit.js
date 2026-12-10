@@ -14,7 +14,13 @@ function makeRef() {
 const uaeTime = iso => new Date(iso).toLocaleString('en-GB', { timeZone: 'Asia/Dubai', day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' });
 
 // Short, professional email: headline, a few key facts, and the PDF does the rest.
-function emailHtml({ origin, eyebrow, title, intro, facts, note }) {
+function emailHtml({ origin, eyebrow, title, intro, facts, note, highlight }) {
+  // Optional big highlighted box naming the company, so it is clear at a glance.
+  const box = highlight ? `
+        <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:0 0 14px;background:#fff3ec;border:1px solid #f6b48f;border-left:6px solid #ef5a1e;border-radius:10px"><tr>
+          <td style="padding:14px 18px"><div style="font-size:11px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:#ef5a1e">${esc(highlight.label)}</div>
+          <div style="margin-top:4px;font-size:24px;line-height:1.25;font-weight:700;color:#141414">${esc(highlight.name)}</div></td>
+        </tr></table>` : '';
   const factRows = facts.filter(([, v]) => v).map(([k, v]) => `
     <tr>
       <td style="padding:9px 0;border-bottom:1px solid #eeeae6;color:#7a7a7a;font-size:13px;width:42%;vertical-align:top">${esc(k)}</td>
@@ -27,7 +33,7 @@ function emailHtml({ origin, eyebrow, title, intro, facts, note }) {
       <tr><td style="padding:24px 28px 6px"><img src="${origin}/compuage-logo.png" alt="CompuAge Computers L.L.C." height="38" style="display:block;height:38px;width:auto"><div style="margin-top:6px;font-size:11.5px;font-weight:700;color:#7a7a7a">TRN: 100274488400003</div></td></tr>
       <tr><td style="padding:14px 28px 0">
         <p style="margin:0 0 6px;font-size:11px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:#ef5a1e">${esc(eyebrow)}</p>
-        <h1 style="margin:0 0 10px;font-size:20px;line-height:1.3">${esc(title)}</h1>
+        <h1 style="margin:0 0 10px;font-size:20px;line-height:1.3">${esc(title)}</h1>${box}
         <p style="margin:0;color:#4a4a4a;font-size:14px;line-height:1.6">${intro}</p>
       </td></tr>
       <tr><td style="padding:16px 28px 4px"><table role="presentation" width="100%" cellpadding="0" cellspacing="0">${factRows}</table></td></tr>
@@ -182,8 +188,8 @@ export default async function handler(req, res) {
   if (process.env.SEND_SUPPLIER_COPY !== 'false') {
     emails.push({
       to: replyEmail, name: senderName, replyTo: to[0],
-      subject: `Your ${FORM_NAME} has been received (${ref})`,
-      html: emailHtml({ origin, eyebrow: 'Submission received', title: 'Thank you, we have received your details',
+      subject: `Received: ${FORM_NAME} for ${legalName} (${ref})`,
+      html: emailHtml({ origin, eyebrow: 'Submission received', title: 'Thank you, we have received your details', highlight: { label: 'Submission received for', name: legalName },
         intro: `Dear ${esc(values.contactName || values.filledByName)}, thank you for completing the ${FORM_NAME} for <b>${esc(legalName)}</b>. Our team will review the information and update your Customer / Supplier record.`,
         facts: [['Reference', ref], ['Submitted', `${uaeTime(submittedAt)} (UAE)`], ['Company', legalName]],
         note: supplierPdf ? 'A copy of your answers is attached as a PDF for your records. If anything changes, please reply to this email.' : 'If anything changes, please reply to this email.' }),
