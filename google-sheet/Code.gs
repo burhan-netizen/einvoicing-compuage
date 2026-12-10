@@ -147,7 +147,7 @@ function doPost(e) {
       if (data.match && data.match.invite) record['Invite ID'] = data.match.invite;
       appendRecord(TAB.submissions, record);
       appendRecords(TAB.people, data.people || []);
-      if (data.match) markSubmitted(data.match);
+      if (data.match) markSubmitted(data.match, record['Filling this form as']);
     } catch (err) { notes.push('Logging failed: ' + err); }
 
     return json({ ok: true, notes: notes, pdfUrl: pdfUrl });
@@ -252,17 +252,34 @@ function sendSubmissionEmail(m) {
   }
 }
 
-function markSubmitted(match) {
+function markSubmitted(match, party) {
   const sh = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(TAB.recipients);
   if (!sh || sh.getLastRow() < 2) return;
   const col = recCols(sh);
   const rows = sh.getRange(2, 1, sh.getLastRow() - 1, sh.getLastColumn()).getValues();
   const wanted = (match.emails || []).map(x => String(x).toLowerCase());
-  let idx = match.invite ? rows.findIndex(r => String(r[col['ID']]) === match.invite) : -1;
-  if (idx < 0 && wanted.length) idx = rows.findIndex(r => splitEmails(r[col['Email']]).some(x => wanted.indexOf(x) > -1));
+  // Company names are compared without "(Sales)", LLC / L.L.C / FZE etc., capitals and punctuation.
+  const norm = s => String(s || '').toLowerCase().replace(/\([^)]*\)/g, ' ').replace(/\./g, '')
+    .replace(/[^a-z0-9]+/g, ' ').split(' ')
+    .filter(w => w && ['llc', 'fze', 'fzco', 'fz', 'fzllc', 'soc', 'co', 'ltd', 'limited', 'the'].indexOf(w) < 0).join(' ');
+  const done = r => !!r[col['Submitted at']];
+  const byInvite = i => !!match.invite && String(rows[i][col['ID']]) === match.invite;
+  const byEmail = i => splitEmails(rows[i][col['Email']]).some(x => wanted.indexOf(x) > -1);
+  const first = (list, test) => { const f = list.filter(test); return f.length ? f[0] : -1; };
+  const pick = list => [first(list, byInvite), first(list, i => byEmail(i) && !done(rows[i])),
+    first(list, i => !done(rows[i])), list[0]].filter(i => i >= 0)[0];
+  const all = rows.map((_, i) => i);
+  // 1. The company named in the form. 2. The invitation link used. 3. The email address.
+  const company = norm(match.company);
+  const named = company ? all.filter(i => norm(rows[i][col['Company']]) === company) : [];
+  let idx = named.length ? pick(named) : -1;
+  if (idx < 0) idx = first(all, byInvite);
+  if (idx < 0 && wanted.length) { const em = all.filter(byEmail); idx = em.length ? pick(em) : -1; }
   if (idx < 0) return;
   const r = idx + 2;
   setCell(sh, r, col, 'Status', 'Submitted');
+  // Type comes from the customer's own answer (Customer / Supplier / Both), unless CompuAge already filled it in.
+  if (party && !String(rows[idx][col['Type']] || '').trim()) setCell(sh, r, col, 'Type', party);
   setCell(sh, r, col, 'Submitted at', nowUae());
   const prev = String(rows[idx][col['Reference']] || '');
   setCell(sh, r, col, 'Reference', prev ? prev + ', ' + match.ref : match.ref);
@@ -278,7 +295,8 @@ function startSending(mode) {
   setupTabs();
   const s = settings();
   if (!/^https:\/\//.test(s['Form link'])) return toast('Please put the form link in the Settings tab first.');
-  const pending = eligibleRows(mode, s).length;
+  const runStart = Date.now();
+  const pending = eligibleRows(mode, s, runStart).length;
   if (!pending) return toast(mode === 'invite' ? 'Nobody is waiting for an invitation. New rows need a blank Status.' : 'Nobody needs a reminder right now.');
   const ui = SpreadsheetApp.getUi();
   const label = mode === 'invite' ? 'invitations' : 'reminders';
@@ -287,7 +305,7 @@ function startSending(mode) {
     MailApp.getRemainingDailyQuota() + '.\n\nStart now?', ui.ButtonSet.YES_NO);
   if (ok !== ui.Button.YES) return;
   removeTriggers();
-  PropertiesService.getScriptProperties().setProperties({ mode: mode, startedBy: Session.getEffectiveUser().getEmail(), sentThisRun: '0' });
+  PropertiesService.getScriptProperties().setProperties({ mode: mode, startedBy: Session.getEffectiveUser().getEmail(), sentThisRun: '0', runStart: String(runStart) });
   ScriptApp.newTrigger('processQueue').timeBased().everyMinutes(10).create();
   processQueue();
 }
@@ -301,6 +319,7 @@ function processQueue() {
     const mode = props.getProperty('mode');
     if (!mode) return removeTriggers();
     const s = settings();
+    const runStart = num(props.getProperty('runStart'), 0);
     const started = Date.now();
     let allowance = Math.min(num(s['Batch size'], 40), MailApp.getRemainingDailyQuota() - num(s['Keep in reserve'], 100));
     if (allowance <= 0) {
@@ -315,7 +334,7 @@ function processQueue() {
     const sh = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(TAB.recipients);
     const col = recCols(sh);
     let sent = 0;
-    for (const item of eligibleRows(mode, s)) {
+    for (const item of eligibleRows(mode, s, runStart)) {
       if (allowance <= 0 || Date.now() - started > 4.5 * 60 * 1000) break;
       const r = item.row;
       let id = String(item.values[col['ID']] || '');
@@ -343,13 +362,15 @@ function processQueue() {
       }
     }
     props.setProperty('sentThisRun', String(num(props.getProperty('sentThisRun'), 0) + sent));
-    if (!eligibleRows(mode, s).length) finishRun(mode);
+    if (!eligibleRows(mode, s, runStart).length) finishRun(mode);
   } finally {
     lock.releaseLock();
   }
 }
 
-function eligibleRows(mode, s) {
+function eligibleRows(mode, s, runStart) {
+  // Times in the sheet are kept to the minute, so compare with the minute the run started.
+  const runMinute = runStart ? Math.floor(runStart / 60000) * 60000 : 0;
   const sh = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(TAB.recipients);
   if (!sh || sh.getLastRow() < 2) return [];
   const col = recCols(sh);
@@ -366,7 +387,8 @@ function eligibleRows(mode, s) {
     if (mode === 'invite' && status === '') out.push({ row: i + 2, values: v });
     if (mode === 'reminder' && (status === 'Invited' || status === 'Reminded') && !v[col['Submitted at']]) {
       const last = parseUae(v[col['Last reminder at']]) || parseUae(v[col['Invited at']]);
-      if (!last || Date.now() - last >= gapMs) out.push({ row: i + 2, values: v });
+      const remindedThisRun = runMinute && parseUae(v[col['Last reminder at']]) >= runMinute;
+      if (!remindedThisRun && (!last || Date.now() - last >= gapMs)) out.push({ row: i + 2, values: v });
     }
   });
   return out;
